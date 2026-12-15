@@ -11,7 +11,7 @@ import {
   findEnclosingBlock,
 } from './context';
 import { recordAndAnnotateGloss } from './gloss';
-import { GlossaUI } from './ui';
+import { GlossaUI, type AnchorRectSource } from './ui';
 
 const TRANSLATE_PORT_NAME = 'glossa_translate_port';
 const CONFIG_STORAGE_KEY = 'glossa_config';
@@ -53,13 +53,13 @@ function stopActiveTranslation(): void {
 
 function startTranslation(
   text: string,
-  rect: DOMRect,
+  anchor: AnchorRectSource,
   context?: string,
   anchorNode: Node | null = null,
 ): void {
   stopActiveTranslation();
 
-  ui.showCard(rect, text, () => {
+  ui.showCard(anchor, text, () => {
     stopActiveTranslation();
   });
 
@@ -101,7 +101,7 @@ function startTranslation(
 
 interface ResolvedSelection {
   text: string;
-  rect: DOMRect;
+  anchor: AnchorRectSource;
   context?: string;
   anchorNode: Node | null;
 }
@@ -140,7 +140,7 @@ function getReadonlyTextareaSelection(
     ? new DOMRect(pointer.x, pointer.y, 1, 1)
     : textarea.getBoundingClientRect();
 
-  return { text: selectedText, rect, context, anchorNode: textarea };
+  return { text: selectedText, anchor: rect, context, anchorNode: textarea };
 }
 
 function resolveCurrentSelection(
@@ -154,9 +154,13 @@ function resolveCurrentSelection(
       const range = selection.getRangeAt(0);
       const rect = range.getBoundingClientRect();
       if (rect.width > 0 || rect.height > 0) {
+        const clonedRange = range.cloneRange();
         return {
           text: selectedText,
-          rect,
+          anchor: () => {
+            const liveRect = clonedRange.getBoundingClientRect();
+            return liveRect.width > 0 || liveRect.height > 0 ? liveRect : null;
+          },
           context: extractSelectionContext(range),
           anchorNode: range.endContainer,
         };
@@ -177,8 +181,8 @@ function handleSelectionCheck(event: MouseEvent): void {
     return;
   }
 
-  ui.showTriggerIcon(resolved.rect, () => {
-    startTranslation(resolved.text, resolved.rect, resolved.context, resolved.anchorNode);
+  ui.showTriggerIcon(resolved.anchor, () => {
+    startTranslation(resolved.text, resolved.anchor, resolved.context, resolved.anchorNode);
   });
 }
 
@@ -193,7 +197,7 @@ chrome.runtime.onMessage.addListener((msg: unknown) => {
     return;
   }
 
-  startTranslation(resolved.text, resolved.rect, resolved.context, resolved.anchorNode);
+  startTranslation(resolved.text, resolved.anchor, resolved.context, resolved.anchorNode);
 });
 
 window.addEventListener(
@@ -275,7 +279,12 @@ window.addEventListener(
     event.stopPropagation();
     event.stopImmediatePropagation();
     window.getSelection()?.removeAllRanges();
-    startTranslation(text, block.getBoundingClientRect(), context);
+    startTranslation(
+      text,
+      () => (block.isConnected ? block.getBoundingClientRect() : null),
+      context,
+      block,
+    );
   },
   true,
 );

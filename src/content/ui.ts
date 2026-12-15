@@ -176,6 +176,12 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
+export type AnchorRectSource = DOMRect | (() => DOMRect | null);
+
+function toRectGetter(source: AnchorRectSource): () => DOMRect | null {
+  return typeof source === 'function' ? source : () => source;
+}
+
 export class GlossaUI {
   private host: HTMLDivElement;
   private triggerBtn: HTMLButtonElement;
@@ -187,6 +193,8 @@ export class GlossaUI {
 
   private onTriggerClick: (() => void) | null = null;
   private onCardClose: (() => void) | null = null;
+  private getTriggerRect: (() => DOMRect | null) | null = null;
+  private getCardRect: (() => DOMRect | null) | null = null;
   private translationText = '';
   private copyResetTimer: number | null = null;
 
@@ -278,18 +286,16 @@ export class GlossaUI {
       this.hideCard();
       this.onCardClose?.();
     });
+
+    const handleViewportChange = (): void => {
+      this.repositionActiveElements();
+    };
+    window.addEventListener('resize', handleViewportChange);
+    window.visualViewport?.addEventListener('resize', handleViewportChange);
+    window.visualViewport?.addEventListener('scroll', handleViewportChange);
   }
 
-  isEventInside(event: Event): boolean {
-    return event.composedPath().includes(this.host);
-  }
-
-  isCardVisible(): boolean {
-    return !this.cardEl.hidden;
-  }
-
-  showTriggerIcon(rect: DOMRect, onClick: () => void): void {
-    this.onTriggerClick = onClick;
+  private positionTriggerIcon(rect: DOMRect): void {
     const margin = 8;
     const iconSize = 28;
     const viewportLeft = clamp(rect.right + 6, margin, window.innerWidth - iconSize - margin);
@@ -297,24 +303,9 @@ export class GlossaUI {
 
     this.triggerBtn.style.left = `${viewportLeft + window.scrollX}px`;
     this.triggerBtn.style.top = `${viewportTop + window.scrollY}px`;
-    this.triggerBtn.hidden = false;
   }
 
-  hideTriggerIcon(): void {
-    this.triggerBtn.hidden = true;
-    this.onTriggerClick = null;
-  }
-
-  showCard(rect: DOMRect, sourceText: string, onClose: () => void): void {
-    this.hideTriggerIcon();
-    this.onCardClose = onClose;
-    this.translationText = '';
-    this.copyBtn.textContent = '复制';
-    this.sourceEl.textContent = sourceText;
-    this.bodyEl.textContent = '翻译中...';
-    this.bodyEl.className = 'glossa-body is-loading';
-    this.cardEl.hidden = false;
-
+  private positionCard(rect: DOMRect): void {
     const margin = 12;
     const cardWidth = Math.min(380, window.innerWidth - margin * 2);
     const cardHeight = this.cardEl.offsetHeight || 180;
@@ -327,6 +318,63 @@ export class GlossaUI {
 
     this.cardEl.style.left = `${viewportLeft + window.scrollX}px`;
     this.cardEl.style.top = `${viewportTop + window.scrollY}px`;
+  }
+
+  private repositionActiveElements(): void {
+    if (!this.triggerBtn.hidden && this.getTriggerRect) {
+      const rect = this.getTriggerRect();
+      if (rect) {
+        this.positionTriggerIcon(rect);
+      }
+    }
+    if (!this.cardEl.hidden && this.getCardRect) {
+      const rect = this.getCardRect();
+      if (rect) {
+        this.positionCard(rect);
+      }
+    }
+  }
+
+  isEventInside(event: Event): boolean {
+    return event.composedPath().includes(this.host);
+  }
+
+  isCardVisible(): boolean {
+    return !this.cardEl.hidden;
+  }
+
+  showTriggerIcon(anchor: AnchorRectSource, onClick: () => void): void {
+    this.onTriggerClick = onClick;
+    this.getTriggerRect = toRectGetter(anchor);
+    const rect = this.getTriggerRect();
+    if (!rect) {
+      return;
+    }
+    this.positionTriggerIcon(rect);
+    this.triggerBtn.hidden = false;
+  }
+
+  hideTriggerIcon(): void {
+    this.triggerBtn.hidden = true;
+    this.onTriggerClick = null;
+    this.getTriggerRect = null;
+  }
+
+  showCard(anchor: AnchorRectSource, sourceText: string, onClose: () => void): void {
+    this.hideTriggerIcon();
+    this.onCardClose = onClose;
+    this.getCardRect = toRectGetter(anchor);
+    this.translationText = '';
+    this.copyBtn.textContent = '复制';
+    this.sourceEl.textContent = sourceText;
+    this.bodyEl.textContent = '翻译中...';
+    this.bodyEl.className = 'glossa-body is-loading';
+    this.cardEl.hidden = false;
+
+    const rect = this.getCardRect();
+    if (rect) {
+      this.positionCard(rect);
+    }
   }
 
   appendTranslation(delta: string): void {
@@ -345,5 +393,6 @@ export class GlossaUI {
 
   hideCard(): void {
     this.cardEl.hidden = true;
+    this.getCardRect = null;
   }
 }
