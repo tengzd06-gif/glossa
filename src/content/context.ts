@@ -1,4 +1,6 @@
 const BLOCK_SELECTOR = 'p, li, blockquote, dd, dt, td, th, h1, h2, h3, h4, h5, h6';
+const EXCLUDED_CONTAINER_SELECTOR =
+  'pre, nav, header, footer, [role="navigation"], [role="menubar"], [role="menu"], [role="tablist"]';
 const MAX_CONTEXT_LENGTH = 1200;
 
 function normalizeText(raw: string | null | undefined): string {
@@ -16,11 +18,16 @@ export function findEnclosingBlock(node: Node | null): HTMLElement | null {
   if (!node) {
     return null;
   }
-  const element = node instanceof HTMLElement ? node : node.parentElement;
-  if (!element) {
+  const element = node instanceof Element ? node : node.parentElement;
+  if (!element || element.closest(EXCLUDED_CONTAINER_SELECTOR)) {
     return null;
   }
-  return element.closest<HTMLElement>(BLOCK_SELECTOR);
+
+  const block = element.closest<HTMLElement>(BLOCK_SELECTOR);
+  if (!block || block.closest(EXCLUDED_CONTAINER_SELECTOR)) {
+    return null;
+  }
+  return block;
 }
 
 export function extractSelectionContext(range: Range): string | undefined {
