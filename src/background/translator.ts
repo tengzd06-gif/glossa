@@ -14,12 +14,24 @@ export async function getStoredConfig(): Promise<GlossaConfig> {
   return { ...DEFAULT_CONFIG, ...saved };
 }
 
-function buildUserPrompt(text: string, context?: string): string {
+function buildUserPrompt(text: string, context?: string, pageTopic?: string): string {
+  const sections: string[] = [];
+  const trimmedTopic = pageTopic?.trim();
+  if (trimmedTopic) {
+    sections.push(`页面主题参考：\n${trimmedTopic}`);
+  }
+
   const trimmedContext = context?.trim();
-  if (!trimmedContext || trimmedContext === text.trim()) {
+  if (trimmedContext && trimmedContext !== text.trim()) {
+    sections.push(`所在上下文参考：\n${trimmedContext}`);
+  }
+
+  if (sections.length === 0) {
     return `目标文本：\n${text}`;
   }
-  return `所在上下文参考：\n${trimmedContext}\n\n请仅翻译以下目标文本：\n${text}`;
+
+  sections.push(`请仅翻译以下目标文本：\n${text}`);
+  return sections.join('\n\n');
 }
 
 interface StreamChunkPayload {
@@ -34,7 +46,7 @@ interface StreamChunkPayload {
 }
 
 export async function streamTranslate(
-  params: { text: string; context?: string },
+  params: { text: string; context?: string; pageTopic?: string },
   callbacks: {
     onChunk: (delta: string) => void;
     onDone: () => void;
@@ -66,7 +78,10 @@ export async function streamTranslate(
         temperature: 0.2,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: buildUserPrompt(params.text, params.context) },
+          {
+            role: 'user',
+            content: buildUserPrompt(params.text, params.context, params.pageTopic),
+          },
         ],
       }),
       signal,

@@ -5,6 +5,7 @@ import type {
   TranslateStreamEvent,
 } from '../shared/types';
 import {
+  extractPageTopic,
   extractParagraphWithContext,
   extractSelectionContext,
   findEnclosingBlock,
@@ -84,6 +85,7 @@ function startTranslation(text: string, rect: DOMRect, context?: string): void {
     type: 'translate',
     text,
     context,
+    pageTopic: extractPageTopic(),
   };
   port.postMessage(payload);
 }

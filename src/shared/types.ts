@@ -20,6 +20,7 @@ export interface TranslateRequest {
   type: 'translate';
   text: string;
   context?: string;
+  pageTopic?: string;
 }
 
 export type TranslateStreamEvent =

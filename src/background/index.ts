@@ -56,7 +56,7 @@ chrome.runtime.onConnect.addListener((port) => {
     activeController = controller;
 
     void streamTranslate(
-      { text: request.text, context: request.context },
+      { text: request.text, context: request.context, pageTopic: request.pageTopic },
       {
         onChunk: (delta) => safePost({ type: 'chunk', delta }),
         onDone: () => safePost({ type: 'done' }),

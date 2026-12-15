@@ -2,6 +2,36 @@ const BLOCK_SELECTOR = 'p, li, blockquote, dd, dt, td, th, h1, h2, h3, h4, h5, h
 const EXCLUDED_CONTAINER_SELECTOR =
   'pre, nav, header, footer, [role="navigation"], [role="menubar"], [role="menu"], [role="tablist"]';
 const MAX_CONTEXT_LENGTH = 1200;
+const MAX_TOPIC_LENGTH = 240;
+
+export function extractPageTopic(): string | undefined {
+  const title = normalizeText(document.title);
+  const heading = normalizeText(
+    document.querySelector('main h1, article h1, h1')?.textContent,
+  );
+  const description = normalizeText(
+    document.querySelector('meta[name="description"]')?.getAttribute('content'),
+  );
+
+  const parts: string[] = [];
+  if (title) {
+    parts.push(title);
+  }
+  if (heading && !title.toLowerCase().includes(heading.toLowerCase())) {
+    parts.push(heading);
+  }
+  if (description && !parts.some((p) => p.toLowerCase().includes(description.toLowerCase()))) {
+    parts.push(description);
+  }
+
+  const combined = parts.join(' | ');
+  if (!combined) {
+    return undefined;
+  }
+  return combined.length <= MAX_TOPIC_LENGTH
+    ? combined
+    : `${combined.slice(0, MAX_TOPIC_LENGTH)}...`;
+}
 
 function normalizeText(raw: string | null | undefined): string {
   return (raw ?? '').replace(/\s+/g, ' ').trim();
