@@ -13,3 +13,16 @@ export const DEFAULT_CONFIG: GlossaConfig = {
   model: 'gpt-4o-mini',
   altClickEnabled: true,
 };
+
+export const TRANSLATE_PORT_NAME = 'glossa_translate_port';
+
+export interface TranslateRequest {
+  type: 'translate';
+  text: string;
+  context?: string;
+}
+
+export type TranslateStreamEvent =
+  | { type: 'chunk'; delta: string }
+  | { type: 'done' }
+  | { type: 'error'; message: string };

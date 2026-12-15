@@ -171,3 +171,29 @@ button {
 .status.err {
   color: var(--err);
 }
+
+.test-box {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.test-box[hidden] {
+  display: none;
+}
+
+.test-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.test-output {
+  font-size: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-height: 40px;
+  white-space: pre-wrap;
+}

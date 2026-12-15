@@ -62,7 +62,13 @@
 
         <div class="actions">
           <button type="submit" class="btn-primary">保存配置</button>
+          <button id="test-btn" type="button" class="btn-secondary">测试连接</button>
           <span id="status" class="status" role="status" aria-live="polite"></span>
+        </div>
+
+        <div id="test-box" class="test-box" hidden>
+          <div class="test-label">流式测试输出（原文：React hooks let you use state without writing a class.）</div>
+          <div id="test-output" class="test-output"></div>
         </div>
       </form>
     </main>
