@@ -1,12 +1,28 @@
 import {
   TRANSLATE_PORT_NAME,
   type TranslateRequest,
+  type TranslateSelectionCommand,
   type TranslateStreamEvent,
 } from '../shared/types';
 import { streamTranslate } from './translator';
 
 chrome.action.onClicked.addListener(() => {
   void chrome.runtime.openOptionsPage();
+});
+
+chrome.commands.onCommand.addListener((command) => {
+  if (command !== 'translate-selection') {
+    return;
+  }
+  void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+    if (!tab?.id) {
+      return;
+    }
+    const payload: TranslateSelectionCommand = { type: 'translate_selection' };
+    void chrome.tabs.sendMessage(tab.id, payload).catch(() => {
+      // 忽略 chrome:// 等未注入 content script 的标签页
+    });
+  });
 });
 
 chrome.runtime.onConnect.addListener((port) => {

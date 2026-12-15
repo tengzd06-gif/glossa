@@ -1,4 +1,9 @@
-import type { GlossaConfig, TranslateRequest, TranslateStreamEvent } from '../shared/types';
+import type {
+  GlossaConfig,
+  TranslateRequest,
+  TranslateSelectionCommand,
+  TranslateStreamEvent,
+} from '../shared/types';
 import {
   extractParagraphWithContext,
   extractSelectionContext,
@@ -14,6 +19,7 @@ const ui = new GlossaUI();
 let activePort: chrome.runtime.Port | null = null;
 let selectionTimer: number | null = null;
 let altClickEnabled = true;
+let lastMouseUpPoint: { x: number; y: number } | null = null;
 
 function loadAltClickSetting(): void {
   void chrome.storage.local.get(CONFIG_STORAGE_KEY).then((result) => {
@@ -82,13 +88,17 @@ function startTranslation(text: string, rect: DOMRect, context?: string): void {
   port.postMessage(payload);
 }
 
-function getReadonlyTextareaSelection(event: MouseEvent): {
+interface ResolvedSelection {
   text: string;
   rect: DOMRect;
   context?: string;
-} | null {
+}
+
+function getReadonlyTextareaSelection(
+  target: EventTarget | null,
+  pointer?: { x: number; y: number } | null,
+): ResolvedSelection | null {
   const active = document.activeElement;
-  const target = event.target;
   const textarea =
     target instanceof HTMLTextAreaElement
       ? target
@@ -114,12 +124,17 @@ function getReadonlyTextareaSelection(event: MouseEvent): {
   const contextStart = Math.max(0, start - 300);
   const contextEnd = Math.min(textarea.value.length, end + 300);
   const context = textarea.value.slice(contextStart, contextEnd).trim() || undefined;
-  const rect = new DOMRect(event.clientX, event.clientY, 1, 1);
+  const rect = pointer
+    ? new DOMRect(pointer.x, pointer.y, 1, 1)
+    : textarea.getBoundingClientRect();
 
   return { text: selectedText, rect, context };
 }
 
-function handleSelectionCheck(event: MouseEvent): void {
+function resolveCurrentSelection(
+  target: EventTarget | null,
+  pointer?: { x: number; y: number } | null,
+): ResolvedSelection | null {
   const selection = window.getSelection();
   if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
     const selectedText = selection.toString().trim();
@@ -127,29 +142,46 @@ function handleSelectionCheck(event: MouseEvent): void {
       const range = selection.getRangeAt(0);
       const rect = range.getBoundingClientRect();
       if (rect.width > 0 || rect.height > 0) {
-        const context = extractSelectionContext(range);
-        ui.showTriggerIcon(rect, () => {
-          startTranslation(selectedText, rect, context);
-        });
-        return;
+        return {
+          text: selectedText,
+          rect,
+          context: extractSelectionContext(range),
+        };
       }
     }
   }
 
-  const textareaSelection = getReadonlyTextareaSelection(event);
-  if (textareaSelection) {
-    ui.showTriggerIcon(textareaSelection.rect, () => {
-      startTranslation(
-        textareaSelection.text,
-        textareaSelection.rect,
-        textareaSelection.context,
-      );
-    });
+  return getReadonlyTextareaSelection(target, pointer);
+}
+
+function handleSelectionCheck(event: MouseEvent): void {
+  const resolved = resolveCurrentSelection(event.target, {
+    x: event.clientX,
+    y: event.clientY,
+  });
+  if (!resolved) {
+    ui.hideTriggerIcon();
     return;
   }
 
-  ui.hideTriggerIcon();
+  ui.showTriggerIcon(resolved.rect, () => {
+    startTranslation(resolved.text, resolved.rect, resolved.context);
+  });
 }
+
+chrome.runtime.onMessage.addListener((msg: unknown) => {
+  const command = msg as Partial<TranslateSelectionCommand> | null;
+  if (command?.type !== 'translate_selection') {
+    return;
+  }
+
+  const resolved = resolveCurrentSelection(document.activeElement, lastMouseUpPoint);
+  if (!resolved) {
+    return;
+  }
+
+  startTranslation(resolved.text, resolved.rect, resolved.context);
+});
 
 window.addEventListener(
   'mouseup',
@@ -157,6 +189,7 @@ window.addEventListener(
     if (ui.isEventInside(event) || event.altKey) {
       return;
     }
+    lastMouseUpPoint = { x: event.clientX, y: event.clientY };
     if (selectionTimer !== null) {
       window.clearTimeout(selectionTimer);
     }

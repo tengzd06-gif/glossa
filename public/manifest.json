@@ -16,6 +16,15 @@
   "action": {
     "default_title": "Glossa 设置"
   },
+  "commands": {
+    "translate-selection": {
+      "suggested_key": {
+        "default": "Alt+T",
+        "mac": "Alt+T"
+      },
+      "description": "直接翻译当前页面选中的文本"
+    }
+  },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],

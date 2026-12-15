@@ -26,3 +26,7 @@ export type TranslateStreamEvent =
   | { type: 'chunk'; delta: string }
   | { type: 'done' }
   | { type: 'error'; message: string };
+
+export interface TranslateSelectionCommand {
+  type: 'translate_selection';
+}
