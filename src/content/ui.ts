@@ -335,6 +335,12 @@ export class GlossaUI {
     }
   }
 
+  private ensureMounted(): void {
+    if (!this.host.isConnected) {
+      document.documentElement.appendChild(this.host);
+    }
+  }
+
   isEventInside(event: Event): boolean {
     return event.composedPath().includes(this.host);
   }
@@ -344,6 +350,7 @@ export class GlossaUI {
   }
 
   showTriggerIcon(anchor: AnchorRectSource, onClick: () => void): void {
+    this.ensureMounted();
     this.onTriggerClick = onClick;
     this.getTriggerRect = toRectGetter(anchor);
     const rect = this.getTriggerRect();
@@ -361,6 +368,7 @@ export class GlossaUI {
   }
 
   showCard(anchor: AnchorRectSource, sourceText: string, onClose: () => void): void {
+    this.ensureMounted();
     this.hideTriggerIcon();
     this.onCardClose = onClose;
     this.getCardRect = toRectGetter(anchor);
