@@ -23,13 +23,25 @@ let selectionTimer: number | null = null;
 let altClickEnabled = true;
 let lastMouseUpPoint: { x: number; y: number } | null = null;
 
+function isExtensionContextValid(): boolean {
+  return typeof chrome !== 'undefined' && Boolean(chrome.runtime?.id);
+}
+
 function loadAltClickSetting(): void {
-  void chrome.storage.local.get(CONFIG_STORAGE_KEY).then((result) => {
-    const saved = (result[CONFIG_STORAGE_KEY] ?? {}) as Partial<GlossaConfig>;
-    if (typeof saved.altClickEnabled === 'boolean') {
-      altClickEnabled = saved.altClickEnabled;
-    }
-  });
+  if (!isExtensionContextValid()) {
+    return;
+  }
+  void chrome.storage.local
+    .get(CONFIG_STORAGE_KEY)
+    .then((result) => {
+      const saved = (result[CONFIG_STORAGE_KEY] ?? {}) as Partial<GlossaConfig>;
+      if (typeof saved.altClickEnabled === 'boolean') {
+        altClickEnabled = saved.altClickEnabled;
+      }
+    })
+    .catch(() => {
+      // 忽略扩展上下文失效
+    });
 }
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
@@ -63,7 +75,18 @@ function startTranslation(
     stopActiveTranslation();
   });
 
-  const port = chrome.runtime.connect({ name: TRANSLATE_PORT_NAME });
+  if (!isExtensionContextValid()) {
+    ui.setTranslationError('扩展已更新，请按 F5 刷新当前页面后重试。');
+    return;
+  }
+
+  let port: chrome.runtime.Port;
+  try {
+    port = chrome.runtime.connect({ name: TRANSLATE_PORT_NAME });
+  } catch {
+    ui.setTranslationError('扩展已更新，请按 F5 刷新当前页面后重试。');
+    return;
+  }
   activePort = port;
   let fullTranslation = '';
 
