@@ -4,8 +4,11 @@ const STYLES = `
 }
 
 .glossa-layer {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
   pointer-events: none;
   z-index: 2147483647;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -14,7 +17,7 @@ const STYLES = `
 }
 
 .glossa-trigger {
-  position: fixed;
+  position: absolute;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -39,7 +42,7 @@ const STYLES = `
 }
 
 .glossa-card {
-  position: fixed;
+  position: absolute;
   pointer-events: auto;
   width: 380px;
   max-width: calc(100vw - 24px);
@@ -289,11 +292,11 @@ export class GlossaUI {
     this.onTriggerClick = onClick;
     const margin = 8;
     const iconSize = 28;
-    const left = clamp(rect.right + 6, margin, window.innerWidth - iconSize - margin);
-    const top = clamp(rect.bottom + 6, margin, window.innerHeight - iconSize - margin);
+    const viewportLeft = clamp(rect.right + 6, margin, window.innerWidth - iconSize - margin);
+    const viewportTop = clamp(rect.bottom + 6, margin, window.innerHeight - iconSize - margin);
 
-    this.triggerBtn.style.left = `${left}px`;
-    this.triggerBtn.style.top = `${top}px`;
+    this.triggerBtn.style.left = `${viewportLeft + window.scrollX}px`;
+    this.triggerBtn.style.top = `${viewportTop + window.scrollY}px`;
     this.triggerBtn.hidden = false;
   }
 
@@ -316,14 +319,14 @@ export class GlossaUI {
     const cardWidth = Math.min(380, window.innerWidth - margin * 2);
     const cardHeight = this.cardEl.offsetHeight || 180;
 
-    const left = clamp(rect.left, margin, window.innerWidth - cardWidth - margin);
+    const viewportLeft = clamp(rect.left, margin, window.innerWidth - cardWidth - margin);
     const fitsBelow = rect.bottom + 8 + cardHeight <= window.innerHeight - margin;
-    const top = fitsBelow
+    const viewportTop = fitsBelow
       ? rect.bottom + 8
       : clamp(rect.top - cardHeight - 8, margin, window.innerHeight - cardHeight - margin);
 
-    this.cardEl.style.left = `${left}px`;
-    this.cardEl.style.top = `${top}px`;
+    this.cardEl.style.left = `${viewportLeft + window.scrollX}px`;
+    this.cardEl.style.top = `${viewportTop + window.scrollY}px`;
   }
 
   appendTranslation(delta: string): void {
