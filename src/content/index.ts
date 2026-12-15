@@ -121,21 +121,50 @@ document.addEventListener('mouseup', (event) => {
   }, 10);
 });
 
-document.addEventListener(
-  'click',
+function isAltTranslateGesture(event: MouseEvent): boolean {
+  return (
+    altClickEnabled &&
+    event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey
+  );
+}
+
+function isEditableOrFormTarget(target: Node): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)
+  );
+}
+
+window.addEventListener(
+  'mousedown',
   (event) => {
-    if (!altClickEnabled || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+    if (!isAltTranslateGesture(event) || ui.isEventInside(event)) {
       return;
     }
-    if (ui.isEventInside(event)) {
+    const target = event.target;
+    if (!(target instanceof Node) || isEditableOrFormTarget(target)) {
+      return;
+    }
+    const element = target instanceof HTMLElement ? target : target.parentElement;
+    if (element?.closest('a[href]') && findEnclosingBlock(target)) {
+      event.preventDefault();
+    }
+  },
+  true,
+);
+
+window.addEventListener(
+  'click',
+  (event) => {
+    if (!isAltTranslateGesture(event) || ui.isEventInside(event)) {
       return;
     }
 
     const target = event.target;
-    if (!(target instanceof Node)) {
-      return;
-    }
-    if (target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) {
+    if (!(target instanceof Node) || isEditableOrFormTarget(target)) {
       return;
     }
 
@@ -151,6 +180,7 @@ document.addEventListener(
 
     event.preventDefault();
     event.stopPropagation();
+    event.stopImmediatePropagation();
     window.getSelection()?.removeAllRanges();
     startTranslation(text, block.getBoundingClientRect(), context);
   },
