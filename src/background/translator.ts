@@ -6,6 +6,7 @@ const SYSTEM_PROMPT = [
   '规则：',
   '1. 结合提供的上下文（若有）理解指代与语境，但只输出目标文本本身的译文，不要复述上下文，也不要添加任何开场白或解释。',
   '2. 保留代码标识符、API 名称、框架与库名、常见技术专有名词的英文原词（如 React、middleware、hook、Service Worker、TypeScript 等），必要时可在词前后加空格保持排版清晰。',
+  '3. 若目标文本仅为 1~3 个英文单词的短词组（非完整句子），请结合页面主题与上下文直接输出最贴切的 2~6 字精简中文释义（不要长篇解释；若确属无法翻译的纯代码标识符才保留原词）。',
 ].join('\n');
 
 export async function getStoredConfig(): Promise<GlossaConfig> {

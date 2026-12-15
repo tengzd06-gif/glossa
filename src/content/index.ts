@@ -10,6 +10,7 @@ import {
   extractSelectionContext,
   findEnclosingBlock,
 } from './context';
+import { recordAndAnnotateGloss } from './gloss';
 import { GlossaUI } from './ui';
 
 const TRANSLATE_PORT_NAME = 'glossa_translate_port';
@@ -50,7 +51,12 @@ function stopActiveTranslation(): void {
   }
 }
 
-function startTranslation(text: string, rect: DOMRect, context?: string): void {
+function startTranslation(
+  text: string,
+  rect: DOMRect,
+  context?: string,
+  anchorNode: Node | null = null,
+): void {
   stopActiveTranslation();
 
   ui.showCard(rect, text, () => {
@@ -59,6 +65,7 @@ function startTranslation(text: string, rect: DOMRect, context?: string): void {
 
   const port = chrome.runtime.connect({ name: TRANSLATE_PORT_NAME });
   activePort = port;
+  let fullTranslation = '';
 
   port.onMessage.addListener((msg: unknown) => {
     if (activePort !== port) {
@@ -66,11 +73,13 @@ function startTranslation(text: string, rect: DOMRect, context?: string): void {
     }
     const event = msg as TranslateStreamEvent;
     if (event.type === 'chunk') {
+      fullTranslation += event.delta;
       ui.appendTranslation(event.delta);
     } else if (event.type === 'error') {
       ui.setTranslationError(event.message);
       stopActiveTranslation();
     } else if (event.type === 'done') {
+      recordAndAnnotateGloss(text, fullTranslation, anchorNode);
       stopActiveTranslation();
     }
   });
@@ -94,6 +103,7 @@ interface ResolvedSelection {
   text: string;
   rect: DOMRect;
   context?: string;
+  anchorNode: Node | null;
 }
 
 function getReadonlyTextareaSelection(
@@ -130,7 +140,7 @@ function getReadonlyTextareaSelection(
     ? new DOMRect(pointer.x, pointer.y, 1, 1)
     : textarea.getBoundingClientRect();
 
-  return { text: selectedText, rect, context };
+  return { text: selectedText, rect, context, anchorNode: textarea };
 }
 
 function resolveCurrentSelection(
@@ -148,6 +158,7 @@ function resolveCurrentSelection(
           text: selectedText,
           rect,
           context: extractSelectionContext(range),
+          anchorNode: range.endContainer,
         };
       }
     }
@@ -167,7 +178,7 @@ function handleSelectionCheck(event: MouseEvent): void {
   }
 
   ui.showTriggerIcon(resolved.rect, () => {
-    startTranslation(resolved.text, resolved.rect, resolved.context);
+    startTranslation(resolved.text, resolved.rect, resolved.context, resolved.anchorNode);
   });
 }
 
@@ -182,7 +193,7 @@ chrome.runtime.onMessage.addListener((msg: unknown) => {
     return;
   }
 
-  startTranslation(resolved.text, resolved.rect, resolved.context);
+  startTranslation(resolved.text, resolved.rect, resolved.context, resolved.anchorNode);
 });
 
 window.addEventListener(
