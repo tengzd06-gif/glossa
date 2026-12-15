@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Glossa 设置</title>
+    <link rel="stylesheet" href="./options.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <h1>Glossa</h1>
+        <p class="subtitle">克制型 AI 语境局部翻译 · 纯本地配置</p>
+      </header>
+
+      <form id="config-form" class="card" novalidate>
+        <div class="field">
+          <label for="base-url">API Base URL</label>
+          <input
+            id="base-url"
+            name="baseUrl"
+            type="url"
+            placeholder="https://api.openai.com/v1"
+            autocomplete="off"
+            required
+          />
+          <span class="hint">支持任何 OpenAI 兼容接口（OpenAI、DeepSeek、硅基流动、本地 Ollama 等）</span>
+        </div>
+
+        <div class="field">
+          <label for="api-key">API Key</label>
+          <div class="input-row">
+            <input
+              id="api-key"
+              name="apiKey"
+              type="password"
+              placeholder="sk-..."
+              autocomplete="off"
+              required
+            />
+            <button id="toggle-key" type="button" class="btn-secondary">显示</button>
+          </div>
+          <span class="hint">仅保存在当前浏览器的 chrome.storage.local，不会上传到任何第三方服务器</span>
+        </div>
+
+        <div class="field">
+          <label for="model">模型名称（Model）</label>
+          <input
+            id="model"
+            name="model"
+            type="text"
+            placeholder="gpt-4o-mini"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <label class="checkbox-field">
+          <input id="alt-click" name="altClickEnabled" type="checkbox" />
+          <span>启用 <code>Alt + 点击</code> 段落直接触发局部翻译</span>
+        </label>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary">保存配置</button>
+          <span id="status" class="status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </main>
+
+    <script type="module" src="./options.ts"></script>
+  </body>
+</html>
