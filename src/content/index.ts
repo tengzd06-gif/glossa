@@ -1,12 +1,40 @@
-import type { TranslateRequest, TranslateStreamEvent } from '../shared/types';
+import type { GlossaConfig, TranslateRequest, TranslateStreamEvent } from '../shared/types';
+import {
+  extractParagraphWithContext,
+  extractSelectionContext,
+  findEnclosingBlock,
+} from './context';
 import { GlossaUI } from './ui';
 
 const TRANSLATE_PORT_NAME = 'glossa_translate_port';
-const MAX_SELECTION_LENGTH = 5000;
+const CONFIG_STORAGE_KEY = 'glossa_config';
+const MAX_TEXT_LENGTH = 5000;
 
 const ui = new GlossaUI();
 let activePort: chrome.runtime.Port | null = null;
 let selectionTimer: number | null = null;
+let altClickEnabled = true;
+
+function loadAltClickSetting(): void {
+  void chrome.storage.local.get(CONFIG_STORAGE_KEY).then((result) => {
+    const saved = (result[CONFIG_STORAGE_KEY] ?? {}) as Partial<GlossaConfig>;
+    if (typeof saved.altClickEnabled === 'boolean') {
+      altClickEnabled = saved.altClickEnabled;
+    }
+  });
+}
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== 'local' || !changes[CONFIG_STORAGE_KEY]) {
+    return;
+  }
+  const next = changes[CONFIG_STORAGE_KEY].newValue as Partial<GlossaConfig> | undefined;
+  if (typeof next?.altClickEnabled === 'boolean') {
+    altClickEnabled = next.altClickEnabled;
+  }
+});
+
+loadAltClickSetting();
 
 function stopActiveTranslation(): void {
   if (activePort) {
@@ -62,7 +90,7 @@ function handleSelectionCheck(): void {
   }
 
   const selectedText = selection.toString().trim();
-  if (selectedText.length < 2 || selectedText.length > MAX_SELECTION_LENGTH) {
+  if (selectedText.length < 2 || selectedText.length > MAX_TEXT_LENGTH) {
     ui.hideTriggerIcon();
     return;
   }
@@ -74,13 +102,14 @@ function handleSelectionCheck(): void {
     return;
   }
 
+  const context = extractSelectionContext(range);
   ui.showTriggerIcon(rect, () => {
-    startTranslation(selectedText, rect);
+    startTranslation(selectedText, rect, context);
   });
 }
 
 document.addEventListener('mouseup', (event) => {
-  if (ui.isEventInside(event)) {
+  if (ui.isEventInside(event) || event.altKey) {
     return;
   }
   if (selectionTimer !== null) {
@@ -91,6 +120,42 @@ document.addEventListener('mouseup', (event) => {
     handleSelectionCheck();
   }, 10);
 });
+
+document.addEventListener(
+  'click',
+  (event) => {
+    if (!altClickEnabled || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    if (ui.isEventInside(event)) {
+      return;
+    }
+
+    const target = event.target;
+    if (!(target instanceof Node)) {
+      return;
+    }
+    if (target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) {
+      return;
+    }
+
+    const block = findEnclosingBlock(target);
+    if (!block) {
+      return;
+    }
+
+    const { text, context } = extractParagraphWithContext(block);
+    if (text.length < 2 || text.length > MAX_TEXT_LENGTH) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    window.getSelection()?.removeAllRanges();
+    startTranslation(text, block.getBoundingClientRect(), context);
+  },
+  true,
+);
 
 document.addEventListener('mousedown', (event) => {
   if (ui.isEventInside(event)) {
