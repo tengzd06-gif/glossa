@@ -52,8 +52,8 @@ const STYLES = `
   max-width: calc(100vw - 24px);
   padding: 16px 20px;
   background: rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(4px) saturate(160%);
-  -webkit-backdrop-filter: blur(4px) saturate(160%);
+  backdrop-filter: blur(7px) saturate(160%);
+  -webkit-backdrop-filter: blur(7px) saturate(160%);
   color: #0f172a;
   border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 12px;
@@ -102,7 +102,8 @@ const STYLES = `
   padding-right: 76px;
   font-size: 12.5px;
   line-height: 1.5;
-  color: rgba(71, 85, 105, 0.85);
+  color: rgba(51, 65, 85, 0.9);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.92);
   max-height: 150px;
   overflow-y: auto;
   white-space: pre-wrap;
@@ -119,9 +120,10 @@ const STYLES = `
 
 .glossa-body {
   font-size: 15px;
+  font-weight: 500;
   line-height: 1.7;
-  color: #0f172a;
-  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.45);
+  color: #09090b;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.96), 0 0 3px rgba(255, 255, 255, 0.96);
   max-height: 280px;
   overflow-y: auto;
   white-space: pre-wrap;
@@ -134,6 +136,83 @@ const STYLES = `
 
 .glossa-body.is-error {
   color: #dc2626;
+}
+
+.glossa-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+}
+
+.glossa-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(71, 85, 105, 0.72);
+  animation: glossa-breathe 1.2s ease-in-out infinite;
+}
+
+.glossa-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.glossa-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.glossa-chunk {
+  animation: glossa-fade-in 80ms ease-out forwards;
+}
+
+.glossa-cursor {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-left: 4px;
+  vertical-align: middle;
+  background: rgba(59, 130, 246, 0.78);
+  animation: glossa-breathe 1s ease-in-out infinite;
+  transition: opacity 180ms ease-out;
+}
+
+.glossa-cursor.is-fading {
+  opacity: 0;
+  animation: none;
+}
+
+@keyframes glossa-breathe {
+  0%, 100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+
+@keyframes glossa-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glossa-dot,
+  .glossa-chunk,
+  .glossa-cursor {
+    animation: none;
+    transition: none;
+  }
+  .glossa-dot {
+    opacity: 0.55;
+  }
+  .glossa-cursor {
+    opacity: 0.75;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -160,17 +239,24 @@ const STYLES = `
     color: #f4f4f5;
   }
   .glossa-source {
-    color: rgba(161, 161, 170, 0.85);
+    color: rgba(212, 212, 216, 0.88);
+    text-shadow: 0 0 6px rgba(9, 9, 11, 0.9);
   }
   .glossa-body {
-    color: #f4f4f5;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    color: #fafafa;
+    text-shadow: 0 0 8px rgba(9, 9, 11, 0.95), 0 0 3px rgba(9, 9, 11, 0.92);
   }
   .glossa-body.is-loading {
     color: rgba(161, 161, 170, 0.85);
   }
   .glossa-body.is-error {
     color: #f87171;
+  }
+  .glossa-dot {
+    background: rgba(161, 161, 170, 0.78);
+  }
+  .glossa-cursor {
+    background: rgba(147, 197, 253, 0.82);
   }
 }
 
@@ -206,6 +292,8 @@ export class GlossaUI {
   private getCardRect: (() => DOMRect | null) | null = null;
   private translationText = '';
   private copyResetTimer: number | null = null;
+  private cursorEl: HTMLSpanElement | null = null;
+  private cursorFadeTimer: number | null = null;
 
   constructor() {
     this.host = document.createElement('div');
@@ -368,9 +456,31 @@ export class GlossaUI {
     this.getTriggerRect = null;
   }
 
+  private clearCursor(): void {
+    if (this.cursorFadeTimer !== null) {
+      window.clearTimeout(this.cursorFadeTimer);
+      this.cursorFadeTimer = null;
+    }
+    this.cursorEl?.remove();
+    this.cursorEl = null;
+  }
+
+  private createDotsLoader(): HTMLSpanElement {
+    const wrapper = document.createElement('span');
+    wrapper.className = 'glossa-dots';
+    wrapper.setAttribute('aria-label', '正在翻译');
+    for (let i = 0; i < 3; i += 1) {
+      const dot = document.createElement('span');
+      dot.className = 'glossa-dot';
+      wrapper.appendChild(dot);
+    }
+    return wrapper;
+  }
+
   showCard(anchor: AnchorRectSource, source: CardSourceContent, onClose: () => void): void {
     this.ensureMounted();
     this.hideTriggerIcon();
+    this.clearCursor();
     this.onCardClose = onClose;
     this.getCardRect = toRectGetter(anchor);
     this.translationText = '';
@@ -385,7 +495,7 @@ export class GlossaUI {
       img.alt = '框选区域截图';
       this.sourceEl.appendChild(img);
     }
-    this.bodyEl.textContent = '翻译中...';
+    this.bodyEl.replaceChildren(this.createDotsLoader());
     this.bodyEl.className = 'glossa-body is-loading';
     this.cardEl.hidden = false;
 
@@ -397,19 +507,50 @@ export class GlossaUI {
 
   appendTranslation(delta: string): void {
     if (!this.translationText) {
-      this.bodyEl.textContent = '';
+      this.bodyEl.replaceChildren();
       this.bodyEl.className = 'glossa-body';
+      const cursor = document.createElement('span');
+      cursor.className = 'glossa-cursor';
+      this.cursorEl = cursor;
+      this.bodyEl.appendChild(cursor);
     }
+
     this.translationText += delta;
-    this.bodyEl.textContent = this.translationText;
+    const chunk = document.createElement('span');
+    chunk.className = 'glossa-chunk';
+    chunk.textContent = delta;
+
+    if (this.cursorEl && this.cursorEl.parentNode === this.bodyEl) {
+      this.bodyEl.insertBefore(chunk, this.cursorEl);
+    } else {
+      this.bodyEl.appendChild(chunk);
+    }
+  }
+
+  finishTranslation(): void {
+    if (!this.cursorEl || !this.cursorEl.isConnected) {
+      return;
+    }
+    const cursor = this.cursorEl;
+    cursor.classList.add('is-fading');
+    this.cursorFadeTimer = window.setTimeout(() => {
+      cursor.remove();
+      if (this.cursorEl === cursor) {
+        this.cursorEl = null;
+      }
+      this.cursorFadeTimer = null;
+    }, 180);
   }
 
   setTranslationError(message: string): void {
+    this.clearCursor();
+    this.bodyEl.replaceChildren();
     this.bodyEl.textContent = message;
     this.bodyEl.className = 'glossa-body is-error';
   }
 
   hideCard(): void {
+    this.clearCursor();
     this.cardEl.hidden = true;
     this.getCardRect = null;
   }

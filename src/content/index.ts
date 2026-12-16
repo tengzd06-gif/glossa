@@ -104,6 +104,7 @@ function streamToCard(
       ui.setTranslationError(event.message);
       stopActiveTranslation();
     } else if (event.type === 'done') {
+      ui.finishTranslation();
       onDone?.(fullTranslation);
       stopActiveTranslation();
     }
