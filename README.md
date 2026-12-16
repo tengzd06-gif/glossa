@@ -2,21 +2,37 @@
   <h1>Glossa</h1>
   <p><strong>克制、零心流打断的 AI 英文技术阅读伴侣（Chrome 扩展）</strong></p>
   <p>它不是帮你“把英文网页变成中文”，而是帮你“用最小打扰，更快读完英文原文”。</p>
+
+  <p>
+    <a href="https://github.com/tengzd06-gif/glossa/releases/tag/v1.0"><img src="https://img.shields.io/badge/release-v1.0-18181b?style=flat-square" alt="Release v1.0" /></a>
+    <img src="https://img.shields.io/badge/manifest-v3-2563eb?style=flat-square" alt="Manifest V3" />
+    <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square" alt="TypeScript strict" />
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" /></a>
+  </p>
+
+  <p>
+    <a href="#核心特性">核心特性</a> ·
+    <a href="#与现有工具的定位对比">工具对比</a> ·
+    <a href="#快捷键一览">快捷键</a> ·
+    <a href="#4-步快速安装免编译版">快速安装</a> ·
+    <a href="#项目结构">项目结构</a>
+  </p>
 </div>
+
+<p align="center">
+  <img src="./assets/demo.gif" alt="Glossa 演示：划词流式译文 + 生词静默微注 + Alt+S 框选识图" width="860" />
+</p>
 
 ---
 
 ## 为什么做 Glossa？
 
 如果你平时需要大量阅读英文技术文档、GitHub README、论文或架构博客，往往会陷入两种尴尬：
+
 * **整页翻译 / 双语对照插件**：强行覆盖原文或让页面视觉密度翻倍，把原本能直接读懂的英文降级成机翻中文，还容易把代码变量名和排版搞乱。
 * **传统划词词典**：脱离技术语境，容易把 `hook`、`middleware`、`token` 生硬直译，或者强迫你维护永远不看的生词本。
 
 **Glossa 专为“能看懂 70%–80% 英文原文、只在卡壳处需要手术刀级辅助”的读者设计**：保持原文清爽排版，结合当前页面主题消歧义，用完即走。
-
-<p align="center">
-  <img src="./assets/demo.gif" alt="Glossa 演示：划词流式译文 + 生词静默微注 + Alt+S 框选识图" width="840" />
-</p>
 
 ---
 
@@ -65,12 +81,29 @@
 
 无需安装 Node.js 或配置开发环境，直接下载构建产物即可使用：
 
-1. **下载安装包**：前往本仓库右侧的 **[Releases](../../releases)** 页面，下载最新版本的 `Glossa-v1.x.zip` 并解压到一个固定文件夹（安装后请勿删除该文件夹）。
+1. **下载安装包**：前往 **[Releases](https://github.com/tengzd06-gif/glossa/releases)** 页面，下载最新版本 `Glossa-v1.0.zip` 并解压到一个固定文件夹（安装后请勿删除该文件夹）。
 2. **开启开发者模式**：在 Chrome / Edge 浏览器地址栏输入 `chrome://extensions/` 并回车，打开右上角的 **「开发者模式」** 开关。
 3. **加载扩展程序**：点击左上角的 **「加载已解压的扩展程序」**，选择第 1 步解压出来的文件夹。
 4. **填入 API Key**：点击浏览器右上角的 Glossa 图标进入设置页，选择预设服务商（DeepSeek / OpenAI / Ollama）并填入你的 API Key，刷新任意英文网页即可开始阅读。
 
 ---
+
+## 项目结构
+
+```text
+glossa/
+├── public/
+│   └── manifest.json       # Chrome Extension Manifest V3 清单与快捷键定义
+├── src/
+│   ├── background/         # Service Worker：OpenAI 兼容流式请求与截屏调度
+│   ├── content/            # 选区/快捷键监听、上下文抓取、微注与 Shadow DOM 卡片
+│   ├── options/            # 本地设置页（预设切换、连接测试与配置存储）
+│   └── shared/             # 公共类型定义与通信协议
+├── scripts/
+│   └── package.mjs         # 生产构建校验与自动打包脚本
+├── SPEC.md                 # 产品演进规格（v1.0 ~ v1.6）
+└── AGENTS.md               # 工程协作与架构约束
+```
 
 ## 从源码构建（开发者）
 
@@ -84,10 +117,13 @@ npm run package  # 构建并自动打包为根目录 Glossa-vX.Y.zip
 
 ## 隐私与权限安全说明
 
+> [!NOTE]
+> 所有划词文本与局部截图均由扩展后台**直接请求你配置的模型接口**，不经过任何第三方中转服务器。
+
 * **为什么需要 `<all_urls>` 与 `activeTab` 权限？**
   仅用于在任意技术文档网页中渲染 Shadow DOM 划词浮层、注入当前页生词微注，以及支持 `Alt + S` 截取当前标签页的局部架构图。
 * **你的数据去向哪里？**
-  你的 API Key 隔离保存在浏览器本地 `chrome.storage.local` 中（网页脚本无法读取，也不会同步至任何云端）。所有划词文本与局部截图均由扩展后台直接请求你配置的模型接口，不经过任何第三方中转服务器。
+  你的 API Key 隔离保存在浏览器本地 `chrome.storage.local` 中（网页脚本无法读取，也不会同步至任何云端）。
 
 ---
 
