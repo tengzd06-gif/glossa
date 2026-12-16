@@ -1,6 +1,6 @@
 const BLOCK_SELECTOR = 'p, li, blockquote, dd, dt, td, th, h1, h2, h3, h4, h5, h6';
 const EXCLUDED_CONTAINER_SELECTOR =
-  'pre, nav, header, footer, [role="navigation"], [role="menubar"], [role="menu"], [role="tablist"]';
+  'pre, nav, footer, [role="banner"], [role="navigation"], [role="menubar"], [role="menu"], [role="tablist"]';
 const MAX_CONTEXT_LENGTH = 1200;
 const MAX_TOPIC_LENGTH = 240;
 
@@ -44,20 +44,57 @@ function truncateContext(text: string): string {
   return `${text.slice(0, MAX_CONTEXT_LENGTH)}...`;
 }
 
+function isInExcludedContainer(element: Element): boolean {
+  if (element.closest(EXCLUDED_CONTAINER_SELECTOR)) {
+    return true;
+  }
+  const header = element.closest('header');
+  return Boolean(header && !header.closest('main, article'));
+}
+
+function findLeafProseBlock(element: Element): HTMLElement | null {
+  let current: Element | null = element;
+  while (current && current !== document.body) {
+    if (current instanceof HTMLElement) {
+      if (isInExcludedContainer(current)) {
+        return null;
+      }
+      const isDivOrBlockSpan =
+        current instanceof HTMLDivElement ||
+        (current.tagName === 'SPAN' && window.getComputedStyle(current).display === 'block');
+
+      if (isDivOrBlockSpan) {
+        const hasNestedBlocks = Boolean(
+          current.querySelector('p, div, ul, ol, table, pre, section, article, blockquote'),
+        );
+        if (!hasNestedBlocks) {
+          const text = normalizeText(current.innerText);
+          if (text.length >= 20 && text.length <= 2000) {
+            return current;
+          }
+        }
+      }
+    }
+    current = current.parentElement;
+  }
+  return null;
+}
+
 export function findEnclosingBlock(node: Node | null): HTMLElement | null {
   if (!node) {
     return null;
   }
   const element = node instanceof Element ? node : node.parentElement;
-  if (!element || element.closest(EXCLUDED_CONTAINER_SELECTOR)) {
+  if (!element || isInExcludedContainer(element)) {
     return null;
   }
 
   const block = element.closest<HTMLElement>(BLOCK_SELECTOR);
-  if (!block || block.closest(EXCLUDED_CONTAINER_SELECTOR)) {
-    return null;
+  if (block) {
+    return isInExcludedContainer(block) ? null : block;
   }
-  return block;
+
+  return findLeafProseBlock(element);
 }
 
 export function extractSelectionContext(range: Range): string | undefined {
