@@ -1,13 +1,14 @@
 {
   "name": "glossa",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "克制型 AI 语境局部翻译 Chrome 扩展",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "dev": "vite build --watch"
+    "dev": "vite build --watch",
+    "package": "npm run build && node scripts/package.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.295",
