@@ -10,10 +10,24 @@
     <main class="container">
       <header class="header">
         <div class="brand-row">
-          <h1>Glossa</h1>
-          <span class="badge">本地配置</span>
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 8l6 6" />
+              <path d="M4 14l6-6 2-3" />
+              <path d="M2 5h12" />
+              <path d="M7 2h1" />
+              <path d="M22 22l-5-10-5 10" />
+              <path d="M14 18h6" />
+            </svg>
+          </span>
+          <div>
+            <div class="title-line">
+              <h1>Glossa</h1>
+              <span class="badge">本地配置</span>
+            </div>
+            <p class="subtitle">克制型 AI 语境局部翻译 · 仅保存在当前浏览器</p>
+          </div>
         </div>
-        <p class="subtitle">克制型 AI 语境局部翻译 · 仅保存在当前浏览器</p>
       </header>
 
       <form id="config-form" class="sections" novalidate>
@@ -27,42 +41,44 @@
             </div>
           </div>
 
-          <div class="field">
-            <label for="base-url">API Base URL</label>
-            <input
-              id="base-url"
-              name="baseUrl"
-              type="url"
-              placeholder="https://api.deepseek.com/v1"
-              autocomplete="off"
-              required
-            />
-          </div>
-
-          <div class="field">
-            <label for="api-key">API Key</label>
-            <div class="input-row">
+          <div class="field-group">
+            <div class="field">
+              <label for="base-url">API Base URL</label>
               <input
-                id="api-key"
-                name="apiKey"
-                type="password"
-                placeholder="sk-...（Ollama 本机地址可留空）"
+                id="base-url"
+                name="baseUrl"
+                type="url"
+                placeholder="https://api.deepseek.com/v1"
                 autocomplete="off"
+                required
               />
-              <button id="toggle-key" type="button" class="btn-ghost">显示</button>
             </div>
-          </div>
 
-          <div class="field">
-            <label for="model">模型名称（Model）</label>
-            <input
-              id="model"
-              name="model"
-              type="text"
-              placeholder="deepseek-flash"
-              autocomplete="off"
-              required
-            />
+            <div class="field">
+              <label for="api-key">API Key</label>
+              <div class="input-wrap">
+                <input
+                  id="api-key"
+                  name="apiKey"
+                  type="password"
+                  placeholder="sk-...（Ollama 本机地址可留空）"
+                  autocomplete="off"
+                />
+                <button id="toggle-key" type="button" class="inline-action">显示</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="model">模型名称</label>
+              <input
+                id="model"
+                name="model"
+                type="text"
+                placeholder="deepseek-flash"
+                autocomplete="off"
+                required
+              />
+            </div>
           </div>
         </section>
 
@@ -74,34 +90,39 @@
               <span class="toggle-title">启用 <code>Alt + 点击</code> 段落翻译</span>
               <span class="toggle-desc">按住 Alt 点击英文段落直接翻译，自动拦截链接跳转</span>
             </span>
-            <input id="alt-click" name="altClickEnabled" type="checkbox" />
+            <span class="switch">
+              <input id="alt-click" name="altClickEnabled" type="checkbox" />
+              <span class="switch-track" aria-hidden="true"></span>
+            </span>
           </label>
 
+          <div class="divider"></div>
+
           <div class="shortcut-row">
-            <span>常用快捷键</span>
+            <span>全局快捷键</span>
             <span class="shortcut-chips">
-              <code>Alt + T</code> 划词直译
-              <code>Alt + S</code> 框选识图
+              <span class="chip"><code>Alt + T</code> 划词直译</span>
+              <span class="chip"><code>Alt + S</code> 框选识图</span>
             </span>
           </div>
         </section>
 
-        <section class="card">
+        <div class="footer-bar">
           <div class="actions">
             <button type="submit" class="btn-primary">保存配置</button>
             <button id="test-btn" type="button" class="btn-secondary">测试连接</button>
-            <div class="status-pill" role="status" aria-live="polite">
-              <span id="status-dot" class="status-dot is-idle" aria-hidden="true"></span>
-              <span id="status" class="status-text">待命</span>
-            </div>
           </div>
+          <div class="status-pill" role="status" aria-live="polite">
+            <span id="status-dot" class="status-dot is-idle" aria-hidden="true"></span>
+            <span id="status" class="status-text">待命</span>
+          </div>
+        </div>
 
-          <div id="test-box" class="test-box" hidden>
-            <div class="test-label">
-              流式测试输出（原文：React hooks let you use state without writing a class.）
-            </div>
-            <div id="test-output" class="test-output"></div>
+        <section id="test-box" class="card test-card" hidden>
+          <div class="test-label">
+            流式测试 · 原文：<code>React hooks let you use state without writing a class.</code>
           </div>
+          <div id="test-output" class="test-output"></div>
         </section>
       </form>
     </main>
