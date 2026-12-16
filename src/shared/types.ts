@@ -21,6 +21,7 @@ export interface TranslateRequest {
   text: string;
   context?: string;
   pageTopic?: string;
+  imageDataUrl?: string;
 }
 
 export type TranslateStreamEvent =

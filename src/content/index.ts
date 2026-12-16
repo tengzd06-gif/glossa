@@ -13,7 +13,7 @@ import {
   findEnclosingBlock,
 } from './context';
 import { recordAndAnnotateGloss } from './gloss';
-import { GlossaUI, type AnchorRectSource } from './ui';
+import { GlossaUI, type AnchorRectSource, type CardSourceContent } from './ui';
 
 const TRANSLATE_PORT_NAME = 'glossa_translate_port';
 const CONFIG_STORAGE_KEY = 'glossa_config';
@@ -65,15 +65,15 @@ function stopActiveTranslation(): void {
   }
 }
 
-function startTranslation(
-  text: string,
+function streamToCard(
   anchor: AnchorRectSource,
-  context?: string,
-  anchorNode: Node | null = null,
+  source: CardSourceContent,
+  request: TranslateRequest,
+  onDone?: (fullTranslation: string) => void,
 ): void {
   stopActiveTranslation();
 
-  ui.showCard(anchor, text, () => {
+  ui.showCard(anchor, source, () => {
     stopActiveTranslation();
   });
 
@@ -104,7 +104,7 @@ function startTranslation(
       ui.setTranslationError(event.message);
       stopActiveTranslation();
     } else if (event.type === 'done') {
-      recordAndAnnotateGloss(text, fullTranslation, anchorNode);
+      onDone?.(fullTranslation);
       stopActiveTranslation();
     }
   });
@@ -115,13 +115,46 @@ function startTranslation(
     }
   });
 
-  const payload: TranslateRequest = {
-    type: 'translate',
+  port.postMessage(request);
+}
+
+function startTranslation(
+  text: string,
+  anchor: AnchorRectSource,
+  context?: string,
+  anchorNode: Node | null = null,
+): void {
+  streamToCard(
+    anchor,
     text,
-    context,
-    pageTopic: extractPageTopic(),
-  };
-  port.postMessage(payload);
+    {
+      type: 'translate',
+      text,
+      context,
+      pageTopic: extractPageTopic(),
+    },
+    (fullTranslation) => {
+      recordAndAnnotateGloss(text, fullTranslation, anchorNode);
+    },
+  );
+}
+
+function startImageTranslation(imageDataUrl: string, rect: DOMRect): void {
+  const docLeft = rect.left + window.scrollX;
+  const docTop = rect.top + window.scrollY;
+  const anchor: AnchorRectSource = () =>
+    new DOMRect(docLeft - window.scrollX, docTop - window.scrollY, rect.width, rect.height);
+
+  streamToCard(
+    anchor,
+    { type: 'image', dataUrl: imageDataUrl },
+    {
+      type: 'translate',
+      text: '',
+      pageTopic: extractPageTopic(),
+      imageDataUrl,
+    },
+  );
 }
 
 interface ResolvedSelection {
@@ -228,12 +261,7 @@ chrome.runtime.onMessage.addListener((msg: unknown) => {
     stopActiveTranslation();
     startRegionCapture({
       onCaptured: ({ imageDataUrl, rect }) => {
-        ui.showCard(rect, '局部框选裁剪验证（Step 1）', () => {
-          stopActiveTranslation();
-        });
-        ui.appendTranslation(
-          `已成功裁剪选区（${Math.round(rect.width)}×${Math.round(rect.height)}px，图片数据 ${imageDataUrl.length} 字符）。\nStep 2 将接入多模态流式识图与缩略图对照。`,
-        );
+        startImageTranslation(imageDataUrl, rect);
       },
       onError: (message, rect) => {
         ui.showCard(rect, '局部框选', () => {

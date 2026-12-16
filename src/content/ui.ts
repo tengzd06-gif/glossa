@@ -98,10 +98,19 @@ const STYLES = `
   color: #64748b;
   background: #f8fafc;
   border-bottom: 1px solid #e2e8f0;
-  max-height: 92px;
+  max-height: 160px;
   overflow-y: auto;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.glossa-source-img {
+  display: block;
+  max-width: 100%;
+  max-height: 140px;
+  margin: 0 auto;
+  border-radius: 6px;
+  object-fit: contain;
 }
 
 .glossa-body {
@@ -177,6 +186,8 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 export type AnchorRectSource = DOMRect | (() => DOMRect | null);
+
+export type CardSourceContent = string | { type: 'image'; dataUrl: string };
 
 function toRectGetter(source: AnchorRectSource): () => DOMRect | null {
   return typeof source === 'function' ? source : () => source;
@@ -367,14 +378,23 @@ export class GlossaUI {
     this.getTriggerRect = null;
   }
 
-  showCard(anchor: AnchorRectSource, sourceText: string, onClose: () => void): void {
+  showCard(anchor: AnchorRectSource, source: CardSourceContent, onClose: () => void): void {
     this.ensureMounted();
     this.hideTriggerIcon();
     this.onCardClose = onClose;
     this.getCardRect = toRectGetter(anchor);
     this.translationText = '';
     this.copyBtn.textContent = '复制';
-    this.sourceEl.textContent = sourceText;
+    this.sourceEl.replaceChildren();
+    if (typeof source === 'string') {
+      this.sourceEl.textContent = source;
+    } else {
+      const img = document.createElement('img');
+      img.className = 'glossa-source-img';
+      img.src = source.dataUrl;
+      img.alt = '框选区域截图';
+      this.sourceEl.appendChild(img);
+    }
     this.bodyEl.textContent = '翻译中...';
     this.bodyEl.className = 'glossa-body is-loading';
     this.cardEl.hidden = false;

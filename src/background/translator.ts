@@ -9,6 +9,15 @@ const SYSTEM_PROMPT = [
   '3. 若目标文本仅为 1~3 个英文单词的短词组（非完整句子），请结合页面主题与上下文直接输出最贴切的 2~6 字精简中文释义（不要长篇解释；若确属无法翻译的纯代码标识符才保留原词）。',
 ].join('\n');
 
+const VISION_SYSTEM_PROMPT = [
+  '你是专注于英文技术架构图、流程图、数据图表与界面截图的语境翻译助手。',
+  '请准确识别图中的英文标签、节点名称、连线关系与说明文字，并输出简洁、顺畅的简体中文解读与翻译。',
+  '规则：',
+  '1. 结合页面主题（若有）理解领域语境，直接输出中文翻译与结构化解读，不要添加客套开场白。',
+  '2. 保留代码标识符、API 名称、协议、组件与服务专有名词的英文原词（如 API Gateway、Redis、Kafka、OAuth、HTTP 等）。',
+  '3. 若图片包含流程或层级关系，可用简短分点说明，方便用户对照原图快速理解。',
+].join('\n');
+
 export async function getStoredConfig(): Promise<GlossaConfig> {
   const result = await chrome.storage.local.get(CONFIG_STORAGE_KEY);
   const saved = (result[CONFIG_STORAGE_KEY] ?? {}) as Partial<GlossaConfig>;
@@ -35,6 +44,23 @@ function buildUserPrompt(text: string, context?: string, pageTopic?: string): st
   return sections.join('\n\n');
 }
 
+function buildVisionPrompt(pageTopic?: string): string {
+  const trimmedTopic = pageTopic?.trim();
+  if (!trimmedTopic) {
+    return '请结合技术语境翻译并简明解读这张局部截图中的英文内容。';
+  }
+  return `页面主题参考：\n${trimmedTopic}\n\n请结合上述技术语境，翻译并简明解读这张局部截图中的英文内容。`;
+}
+
+function isUnsupportedVisionError(status: number, detail: string): boolean {
+  if (status === 400 || status === 404 || status === 422) {
+    return /image|vision|multimodal|image_url|unknown variant|not support|unsupported|invalid.*content/i.test(
+      detail,
+    );
+  }
+  return false;
+}
+
 interface StreamChunkPayload {
   choices?: Array<{
     delta?: {
@@ -47,7 +73,7 @@ interface StreamChunkPayload {
 }
 
 export async function streamTranslate(
-  params: { text: string; context?: string; pageTopic?: string },
+  params: { text: string; context?: string; pageTopic?: string; imageDataUrl?: string },
   callbacks: {
     onChunk: (delta: string) => void;
     onDone: () => void;
@@ -65,6 +91,26 @@ export async function streamTranslate(
     return;
   }
 
+  const isVisionRequest = Boolean(params.imageDataUrl);
+  const messages = isVisionRequest
+    ? [
+        { role: 'system', content: VISION_SYSTEM_PROMPT },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: buildVisionPrompt(params.pageTopic) },
+            { type: 'image_url', image_url: { url: params.imageDataUrl } },
+          ],
+        },
+      ]
+    : [
+        { role: 'system', content: SYSTEM_PROMPT },
+        {
+          role: 'user',
+          content: buildUserPrompt(params.text, params.context, params.pageTopic),
+        },
+      ];
+
   let response: Response;
   try {
     response = await fetch(`${baseUrl}/chat/completions`, {
@@ -77,13 +123,7 @@ export async function streamTranslate(
         model,
         stream: true,
         temperature: 0.2,
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          {
-            role: 'user',
-            content: buildUserPrompt(params.text, params.context, params.pageTopic),
-          },
-        ],
+        messages,
       }),
       signal,
     });
@@ -106,6 +146,12 @@ export async function streamTranslate(
       }
     } catch {
       // 保留 HTTP 状态码即可
+    }
+    if (isVisionRequest && isUnsupportedVisionError(response.status, detail)) {
+      callbacks.onError(
+        `当前模型（${model}）不支持图片输入，请在 Glossa 设置页切换为支持视觉的多模态模型（如 gpt-4o-mini、gemini-2.5-flash 等）。\n\n接口提示：${detail}`,
+      );
+      return;
     }
     callbacks.onError(`接口返回错误（${response.status}）：${detail}`);
     return;

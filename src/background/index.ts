@@ -91,7 +91,12 @@ chrome.runtime.onConnect.addListener((port) => {
     activeController = controller;
 
     void streamTranslate(
-      { text: request.text, context: request.context, pageTopic: request.pageTopic },
+      {
+        text: request.text,
+        context: request.context,
+        pageTopic: request.pageTopic,
+        imageDataUrl: request.imageDataUrl,
+      },
       {
         onChunk: (delta) => safePost({ type: 'chunk', delta }),
         onDone: () => safePost({ type: 'done' }),
