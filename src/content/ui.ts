@@ -101,9 +101,14 @@ const STYLES = `
   transition: background-color 0.14s ease, color 0.14s ease;
 }
 
-.glossa-btn:hover {
+.glossa-btn:hover:not(:disabled) {
   background: rgba(15, 23, 42, 0.07);
   color: #0f172a;
+}
+
+.glossa-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .glossa-source {
@@ -116,6 +121,10 @@ const STYLES = `
   overflow-y: auto;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.glossa-source.has-refine {
+  padding-right: 118px;
 }
 
 .glossa-source-img {
@@ -331,10 +340,12 @@ export class GlossaUI {
   private sourceEl: HTMLDivElement;
   private bodyEl: HTMLDivElement;
   private copyBtn: HTMLButtonElement;
+  private refineBtn: HTMLButtonElement;
   private closeBtn: HTMLButtonElement;
 
   private onTriggerClick: (() => void) | null = null;
   private onCardClose: (() => void) | null = null;
+  private onCardRefine: (() => void) | null = null;
   private getTriggerRect: (() => DOMRect | null) | null = null;
   private triggerPlacement: 'bottom-right' | 'bottom-left' = 'bottom-right';
   private getCardRect: (() => DOMRect | null) | null = null;
@@ -369,6 +380,13 @@ export class GlossaUI {
     const actions = document.createElement('div');
     actions.className = 'glossa-actions';
 
+    this.refineBtn = document.createElement('button');
+    this.refineBtn.type = 'button';
+    this.refineBtn.className = 'glossa-btn';
+    this.refineBtn.textContent = '精翻';
+    this.refineBtn.title = '使用精翻模型重新翻译';
+    this.refineBtn.hidden = true;
+
     this.copyBtn = document.createElement('button');
     this.copyBtn.type = 'button';
     this.copyBtn.className = 'glossa-btn';
@@ -380,7 +398,7 @@ export class GlossaUI {
     this.closeBtn.textContent = '✕';
     this.closeBtn.title = '关闭 (Esc)';
 
-    actions.append(this.copyBtn, this.closeBtn);
+    actions.append(this.refineBtn, this.copyBtn, this.closeBtn);
 
     this.sourceEl = document.createElement('div');
     this.sourceEl.className = 'glossa-source';
@@ -418,6 +436,10 @@ export class GlossaUI {
           this.copyResetTimer = null;
         }, 1500);
       });
+    });
+
+    this.refineBtn.addEventListener('click', () => {
+      this.onCardRefine?.();
     });
 
     this.closeBtn.addEventListener('click', () => {
@@ -541,14 +563,24 @@ export class GlossaUI {
     return wrapper;
   }
 
-  showCard(anchor: AnchorRectSource, source: CardSourceContent, onClose: () => void): void {
+  showCard(
+    anchor: AnchorRectSource,
+    source: CardSourceContent,
+    onClose: () => void,
+    onRefine?: (() => void) | null,
+  ): void {
     this.ensureMounted();
     this.hideTriggerIcon();
     this.clearCursor();
     this.onCardClose = onClose;
+    this.onCardRefine = onRefine ?? null;
     this.getCardRect = toRectGetter(anchor);
     this.translationText = '';
     this.copyBtn.textContent = '复制';
+    this.refineBtn.hidden = !this.onCardRefine;
+    this.refineBtn.disabled = false;
+    this.refineBtn.textContent = '精翻';
+    this.sourceEl.className = this.onCardRefine ? 'glossa-source has-refine' : 'glossa-source';
     this.sourceEl.replaceChildren();
     if (typeof source === 'string') {
       this.sourceEl.textContent = source;
@@ -591,7 +623,21 @@ export class GlossaUI {
     }
   }
 
+  resetForRefine(): void {
+    this.clearCursor();
+    this.translationText = '';
+    this.copyBtn.textContent = '复制';
+    this.refineBtn.disabled = true;
+    this.refineBtn.textContent = '精翻中';
+    this.bodyEl.replaceChildren(this.createDotsLoader());
+    this.bodyEl.className = 'glossa-body is-loading';
+  }
+
   finishTranslation(): void {
+    if (!this.refineBtn.hidden) {
+      this.refineBtn.disabled = false;
+      this.refineBtn.textContent = '精翻';
+    }
     if (!this.cursorEl || !this.cursorEl.isConnected) {
       return;
     }
@@ -608,6 +654,10 @@ export class GlossaUI {
 
   setTranslationError(message: string): void {
     this.clearCursor();
+    if (!this.refineBtn.hidden) {
+      this.refineBtn.disabled = false;
+      this.refineBtn.textContent = '精翻';
+    }
     this.bodyEl.replaceChildren();
     this.bodyEl.textContent = message;
     this.bodyEl.className = 'glossa-body is-error';
@@ -615,6 +665,7 @@ export class GlossaUI {
 
   hideCard(): void {
     this.clearCursor();
+    this.onCardRefine = null;
     this.cardEl.hidden = true;
     this.getCardRect = null;
   }

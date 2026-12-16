@@ -2,6 +2,7 @@ export interface GlossaConfig {
   baseUrl: string;
   apiKey: string;
   model: string;
+  refineModel: string;
   altClickEnabled: boolean;
   sessionGlossaryEnabled: boolean;
 }
@@ -12,6 +13,7 @@ export const DEFAULT_CONFIG: GlossaConfig = {
   baseUrl: 'https://api.openai.com/v1',
   apiKey: '',
   model: 'gpt-4o-mini',
+  refineModel: '',
   altClickEnabled: true,
   sessionGlossaryEnabled: false,
 };
@@ -24,6 +26,7 @@ export interface TranslateRequest {
   context?: string;
   pageTopic?: string;
   imageDataUrl?: string;
+  useRefineModel?: boolean;
 }
 
 export type TranslateStreamEvent =

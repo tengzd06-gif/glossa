@@ -165,6 +165,7 @@ chrome.runtime.onConnect.addListener((port) => {
         context: request.context,
         pageTopic: request.pageTopic,
         imageDataUrl: request.imageDataUrl,
+        useRefineModel: request.useRefineModel,
       },
       {
         onChunk: (delta) => safePost({ type: 'chunk', delta }),

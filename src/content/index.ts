@@ -26,6 +26,7 @@ let activePort: chrome.runtime.Port | null = null;
 let selectionTimer: number | null = null;
 let altClickEnabled = true;
 let sessionGlossaryEnabled = false;
+let hasRefineModel = false;
 let lastUrl = window.location.href;
 let spaHydrateTimer: number | null = null;
 let lastMouseUpPoint: { x: number; y: number } | null = null;
@@ -72,6 +73,7 @@ function loadSettings(): void {
       if (typeof saved.altClickEnabled === 'boolean') {
         altClickEnabled = saved.altClickEnabled;
       }
+      hasRefineModel = Boolean(saved.refineModel?.trim());
       if (typeof saved.sessionGlossaryEnabled === 'boolean') {
         sessionGlossaryEnabled = saved.sessionGlossaryEnabled;
         if (sessionGlossaryEnabled) {
@@ -91,6 +93,9 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   const next = changes[CONFIG_STORAGE_KEY].newValue as Partial<GlossaConfig> | undefined;
   if (typeof next?.altClickEnabled === 'boolean') {
     altClickEnabled = next.altClickEnabled;
+  }
+  if (typeof next?.refineModel === 'string') {
+    hasRefineModel = Boolean(next.refineModel.trim());
   }
   if (typeof next?.sessionGlossaryEnabled === 'boolean') {
     const wasEnabled = sessionGlossaryEnabled;
@@ -137,17 +142,11 @@ function stopActiveTranslation(): void {
   }
 }
 
-function streamToCard(
-  anchor: AnchorRectSource,
-  source: CardSourceContent,
+function connectAndStream(
   request: TranslateRequest,
   onDone?: (fullTranslation: string) => void,
 ): void {
   stopActiveTranslation();
-
-  ui.showCard(anchor, source, () => {
-    stopActiveTranslation();
-  });
 
   if (!isExtensionContextValid()) {
     ui.setTranslationError('扩展已更新，请按 F5 刷新当前页面后重试。');
@@ -189,6 +188,31 @@ function streamToCard(
   });
 
   port.postMessage(request);
+}
+
+function streamToCard(
+  anchor: AnchorRectSource,
+  source: CardSourceContent,
+  request: TranslateRequest,
+  onDone?: (fullTranslation: string) => void,
+): void {
+  const onRefine = hasRefineModel
+    ? () => {
+        ui.resetForRefine();
+        connectAndStream({ ...request, useRefineModel: true }, onDone);
+      }
+    : null;
+
+  ui.showCard(
+    anchor,
+    source,
+    () => {
+      stopActiveTranslation();
+    },
+    onRefine,
+  );
+
+  connectAndStream(request, onDone);
 }
 
 function startTranslation(

@@ -36,6 +36,7 @@ const form = getElement<HTMLFormElement>('config-form');
 const baseUrlInput = getElement<HTMLInputElement>('base-url');
 const apiKeyInput = getElement<HTMLInputElement>('api-key');
 const modelInput = getElement<HTMLInputElement>('model');
+const refineModelInput = getElement<HTMLInputElement>('refine-model');
 const altClickInput = getElement<HTMLInputElement>('alt-click');
 const sessionGlossaryInput = getElement<HTMLInputElement>('session-glossary');
 const toggleKeyBtn = getElement<HTMLButtonElement>('toggle-key');
@@ -93,6 +94,7 @@ function readAndValidateForm(): GlossaConfig | null {
     baseUrl,
     apiKey,
     model,
+    refineModel: refineModelInput.value.trim(),
     altClickEnabled: altClickInput.checked,
     sessionGlossaryEnabled: sessionGlossaryInput.checked,
   };
@@ -116,6 +118,7 @@ async function loadConfig(): Promise<void> {
   baseUrlInput.value = config.baseUrl;
   apiKeyInput.value = config.apiKey;
   modelInput.value = config.model;
+  refineModelInput.value = config.refineModel;
   altClickInput.checked = config.altClickEnabled;
   sessionGlossaryInput.checked = config.sessionGlossaryEnabled;
   syncPresetHighlight();

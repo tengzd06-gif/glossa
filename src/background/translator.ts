@@ -77,7 +77,13 @@ interface StreamChunkPayload {
 }
 
 export async function streamTranslate(
-  params: { text: string; context?: string; pageTopic?: string; imageDataUrl?: string },
+  params: {
+    text: string;
+    context?: string;
+    pageTopic?: string;
+    imageDataUrl?: string;
+    useRefineModel?: boolean;
+  },
   callbacks: {
     onChunk: (delta: string) => void;
     onDone: () => void;
@@ -88,10 +94,21 @@ export async function streamTranslate(
   const config = await getStoredConfig();
   const baseUrl = config.baseUrl.trim().replace(/\/+$/, '');
   const apiKey = config.apiKey.trim();
-  const model = config.model.trim();
+  const model = params.useRefineModel
+    ? config.refineModel.trim()
+    : config.model.trim();
 
-  if (!baseUrl || !model || (!apiKey && !isLocalhostUrl(baseUrl))) {
+  if (!baseUrl || (!apiKey && !isLocalhostUrl(baseUrl))) {
     callbacks.onError('请先在 Glossa 设置页填写并保存 Base URL、API Key 和模型名称。');
+    return;
+  }
+
+  if (!model) {
+    callbacks.onError(
+      params.useRefineModel
+        ? '请先在 Glossa 设置页填写精翻模型名称。'
+        : '请先在 Glossa 设置页填写并保存模型名称。',
+    );
     return;
   }
 
