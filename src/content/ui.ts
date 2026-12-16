@@ -22,27 +22,35 @@ const STYLES = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.24);
-  backdrop-filter: blur(4px) saturate(160%);
-  -webkit-backdrop-filter: blur(4px) saturate(160%);
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(10px) saturate(160%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
   color: #1d4ed8;
-  font-size: 12.5px;
-  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.72);
   transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
   user-select: none;
 }
 
+.glossa-trigger.is-entering {
+  animation: glossa-trigger-in 100ms ease-out forwards;
+}
+
 .glossa-trigger:hover {
   transform: translateY(-1px);
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18), 0 3px 8px rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.18), 0 3px 8px rgba(15, 23, 42, 0.08);
+}
+
+.glossa-trigger-svg {
+  width: 15px;
+  height: 15px;
+  display: block;
 }
 
 .glossa-card {
@@ -200,10 +208,22 @@ const STYLES = `
   }
 }
 
+@keyframes glossa-trigger-in {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .glossa-dot,
   .glossa-chunk,
-  .glossa-cursor {
+  .glossa-cursor,
+  .glossa-trigger.is-entering {
     animation: none;
     transition: none;
   }
@@ -217,13 +237,13 @@ const STYLES = `
 
 @media (prefers-color-scheme: dark) {
   .glossa-trigger {
-    background: rgba(24, 24, 27, 0.26);
-    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(24, 24, 27, 0.76);
+    border-color: rgba(255, 255, 255, 0.14);
     color: #93c5fd;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   }
   .glossa-trigger:hover {
-    background: rgba(39, 39, 42, 0.48);
+    background: rgba(39, 39, 42, 0.9);
   }
   .glossa-card {
     background: rgba(24, 24, 27, 0.24);
@@ -277,6 +297,33 @@ function toRectGetter(source: AnchorRectSource): () => DOMRect | null {
   return typeof source === 'function' ? source : () => source;
 }
 
+function createTranslateVectorIcon(): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'glossa-trigger-svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.5');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+
+  const paths = [
+    'M5 8l6 6',
+    'M4 14l6-6 2-3',
+    'M2 5h12',
+    'M7 2h1',
+    'M22 22l-5-10-5 10',
+    'M14 18h6',
+  ];
+  for (const d of paths) {
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+  }
+  return svg;
+}
+
 export class GlossaUI {
   private host: HTMLDivElement;
   private triggerBtn: HTMLButtonElement;
@@ -289,6 +336,7 @@ export class GlossaUI {
   private onTriggerClick: (() => void) | null = null;
   private onCardClose: (() => void) | null = null;
   private getTriggerRect: (() => DOMRect | null) | null = null;
+  private triggerPlacement: 'bottom-right' | 'bottom-left' = 'bottom-right';
   private getCardRect: (() => DOMRect | null) | null = null;
   private translationText = '';
   private copyResetTimer: number | null = null;
@@ -309,8 +357,9 @@ export class GlossaUI {
     this.triggerBtn = document.createElement('button');
     this.triggerBtn.type = 'button';
     this.triggerBtn.className = 'glossa-trigger';
-    this.triggerBtn.textContent = '译';
+    this.triggerBtn.appendChild(createTranslateVectorIcon());
     this.triggerBtn.title = 'Glossa 局部语境翻译';
+    this.triggerBtn.setAttribute('aria-label', 'Glossa 局部语境翻译');
     this.triggerBtn.hidden = true;
 
     this.cardEl = document.createElement('div');
@@ -386,9 +435,13 @@ export class GlossaUI {
 
   private positionTriggerIcon(rect: DOMRect): void {
     const margin = 8;
-    const iconSize = 28;
-    const viewportLeft = clamp(rect.right + 6, margin, window.innerWidth - iconSize - margin);
-    const viewportTop = clamp(rect.bottom + 6, margin, window.innerHeight - iconSize - margin);
+    const iconSize = 26;
+    const rawLeft =
+      this.triggerPlacement === 'bottom-left'
+        ? rect.left - iconSize - 8
+        : rect.right + 6;
+    const viewportLeft = clamp(rawLeft, margin, window.innerWidth - iconSize - margin);
+    const viewportTop = clamp(rect.bottom + 8, margin, window.innerHeight - iconSize - margin);
 
     this.triggerBtn.style.left = `${viewportLeft + window.scrollX}px`;
     this.triggerBtn.style.top = `${viewportTop + window.scrollY}px`;
@@ -438,15 +491,26 @@ export class GlossaUI {
     return !this.cardEl.hidden;
   }
 
-  showTriggerIcon(anchor: AnchorRectSource, onClick: () => void): void {
+  showTriggerIcon(
+    anchor: AnchorRectSource,
+    onClick: () => void,
+    placement: 'bottom-right' | 'bottom-left' = 'bottom-right',
+  ): void {
     this.ensureMounted();
     this.onTriggerClick = onClick;
+    this.triggerPlacement = placement;
     this.getTriggerRect = toRectGetter(anchor);
     const rect = this.getTriggerRect();
     if (!rect) {
       return;
     }
+    const wasHidden = this.triggerBtn.hidden;
     this.positionTriggerIcon(rect);
+    if (wasHidden) {
+      this.triggerBtn.classList.remove('is-entering');
+      void this.triggerBtn.offsetWidth;
+      this.triggerBtn.classList.add('is-entering');
+    }
     this.triggerBtn.hidden = false;
   }
 

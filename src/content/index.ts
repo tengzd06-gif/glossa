@@ -24,6 +24,7 @@ let activePort: chrome.runtime.Port | null = null;
 let selectionTimer: number | null = null;
 let altClickEnabled = true;
 let lastMouseUpPoint: { x: number; y: number } | null = null;
+let lastMouseDownPoint: { x: number; y: number } | null = null;
 
 function isExtensionContextValid(): boolean {
   return typeof chrome !== 'undefined' && Boolean(chrome.runtime?.id);
@@ -240,9 +241,16 @@ function handleSelectionCheck(event: MouseEvent): void {
     return;
   }
 
-  ui.showTriggerIcon(resolved.anchor, () => {
-    startTranslation(resolved.text, resolved.anchor, resolved.context, resolved.anchorNode);
-  });
+  const isDraggingLeft =
+    lastMouseDownPoint !== null && event.clientX < lastMouseDownPoint.x - 4;
+  const triggerAnchor = new DOMRect(event.clientX, event.clientY, 1, 1);
+  ui.showTriggerIcon(
+    triggerAnchor,
+    () => {
+      startTranslation(resolved.text, resolved.anchor, resolved.context, resolved.anchorNode);
+    },
+    isDraggingLeft ? 'bottom-left' : 'bottom-right',
+  );
 }
 
 chrome.runtime.onMessage.addListener((msg: unknown) => {
@@ -367,6 +375,7 @@ document.addEventListener('mousedown', (event) => {
   if (ui.isEventInside(event)) {
     return;
   }
+  lastMouseDownPoint = { x: event.clientX, y: event.clientY };
   ui.hideTriggerIcon();
   if (ui.isCardVisible()) {
     ui.hideCard();
