@@ -22,83 +22,88 @@ const STYLES = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
+  min-width: 28px;
   height: 28px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #2563eb;
-  font-size: 13px;
-  font-weight: 700;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(4px) saturate(160%);
+  -webkit-backdrop-filter: blur(4px) saturate(160%);
+  color: #1d4ed8;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
-  transition: transform 0.12s ease, background-color 0.12s ease;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
   user-select: none;
 }
 
 .glossa-trigger:hover {
   transform: translateY(-1px);
-  background: #eff6ff;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18), 0 3px 8px rgba(15, 23, 42, 0.08);
 }
 
 .glossa-card {
   position: absolute;
   pointer-events: auto;
-  width: 380px;
+  width: 400px;
   max-width: calc(100vw - 24px);
-  background: #ffffff;
+  padding: 16px 20px;
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(4px) saturate(160%);
+  -webkit-backdrop-filter: blur(4px) saturate(160%);
   color: #0f172a;
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
-  overflow: hidden;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.7);
   display: flex;
   flex-direction: column;
-}
-
-.glossa-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  border-bottom: 1px solid #e2e8f0;
-  background: #f8fafc;
-}
-
-.glossa-brand {
-  font-size: 12px;
-  font-weight: 700;
-  color: #2563eb;
-  letter-spacing: 0.02em;
+  gap: 10px;
+  box-sizing: border-box;
 }
 
 .glossa-actions {
+  position: absolute;
+  top: 12px;
+  right: 14px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  opacity: 0.42;
+  transition: opacity 0.16s ease;
+}
+
+.glossa-card:hover .glossa-actions,
+.glossa-actions:focus-within {
+  opacity: 0.96;
 }
 
 .glossa-btn {
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
+  border: none;
+  background: transparent;
+  color: #475569;
   border-radius: 6px;
-  padding: 2px 8px;
+  padding: 3px 7px;
   font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .glossa-btn:hover {
-  background: #f1f5f9;
+  background: rgba(15, 23, 42, 0.07);
+  color: #0f172a;
 }
 
 .glossa-source {
-  padding: 10px 12px;
-  font-size: 12px;
-  color: #64748b;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
-  max-height: 160px;
+  padding-right: 76px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(71, 85, 105, 0.85);
+  max-height: 150px;
   overflow-y: auto;
   white-space: pre-wrap;
   word-break: break-word;
@@ -108,23 +113,23 @@ const STYLES = `
   display: block;
   max-width: 100%;
   max-height: 140px;
-  margin: 0 auto;
-  border-radius: 6px;
+  border-radius: 8px;
   object-fit: contain;
 }
 
 .glossa-body {
-  padding: 12px;
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.7;
   color: #0f172a;
-  max-height: 240px;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.45);
+  max-height: 280px;
   overflow-y: auto;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 .glossa-body.is-loading {
-  color: #64748b;
+  color: rgba(100, 116, 139, 0.85);
 }
 
 .glossa-body.is-error {
@@ -133,43 +138,36 @@ const STYLES = `
 
 @media (prefers-color-scheme: dark) {
   .glossa-trigger {
-    background: #1e293b;
-    border-color: #475569;
-    color: #60a5fa;
+    background: rgba(24, 24, 27, 0.26);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #93c5fd;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   }
   .glossa-trigger:hover {
-    background: #334155;
+    background: rgba(39, 39, 42, 0.48);
   }
   .glossa-card {
-    background: #1e293b;
-    color: #f1f5f9;
-    border-color: #334155;
-  }
-  .glossa-header {
-    background: #0f172a;
-    border-bottom-color: #334155;
-  }
-  .glossa-brand {
-    color: #60a5fa;
+    background: rgba(24, 24, 27, 0.24);
+    color: #f4f4f5;
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.48), 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   }
   .glossa-btn {
-    background: #1e293b;
-    color: #e2e8f0;
-    border-color: #475569;
+    color: #a1a1aa;
   }
   .glossa-btn:hover {
-    background: #334155;
+    background: rgba(255, 255, 255, 0.1);
+    color: #f4f4f5;
   }
   .glossa-source {
-    background: #0f172a;
-    color: #94a3b8;
-    border-bottom-color: #334155;
+    color: rgba(161, 161, 170, 0.85);
   }
   .glossa-body {
-    color: #f1f5f9;
+    color: #f4f4f5;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   }
   .glossa-body.is-loading {
-    color: #94a3b8;
+    color: rgba(161, 161, 170, 0.85);
   }
   .glossa-body.is-error {
     color: #f87171;
@@ -231,13 +229,6 @@ export class GlossaUI {
     this.cardEl.className = 'glossa-card';
     this.cardEl.hidden = true;
 
-    const header = document.createElement('div');
-    header.className = 'glossa-header';
-
-    const brand = document.createElement('span');
-    brand.className = 'glossa-brand';
-    brand.textContent = 'Glossa';
-
     const actions = document.createElement('div');
     actions.className = 'glossa-actions';
 
@@ -253,7 +244,6 @@ export class GlossaUI {
     this.closeBtn.title = '关闭 (Esc)';
 
     actions.append(this.copyBtn, this.closeBtn);
-    header.append(brand, actions);
 
     this.sourceEl = document.createElement('div');
     this.sourceEl.className = 'glossa-source';
@@ -261,7 +251,7 @@ export class GlossaUI {
     this.bodyEl = document.createElement('div');
     this.bodyEl.className = 'glossa-body';
 
-    this.cardEl.append(header, this.sourceEl, this.bodyEl);
+    this.cardEl.append(actions, this.sourceEl, this.bodyEl);
     layer.append(this.triggerBtn, this.cardEl);
     shadow.append(style, layer);
 
@@ -318,7 +308,7 @@ export class GlossaUI {
 
   private positionCard(rect: DOMRect): void {
     const margin = 12;
-    const cardWidth = Math.min(380, window.innerWidth - margin * 2);
+    const cardWidth = Math.min(400, window.innerWidth - margin * 2);
     const cardHeight = this.cardEl.offsetHeight || 180;
 
     const viewportLeft = clamp(rect.left, margin, window.innerWidth - cardWidth - margin);
