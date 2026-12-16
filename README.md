@@ -4,7 +4,7 @@
   <p>它不是帮你“把英文网页变成中文”，而是帮你“用最小打扰，更快读完英文原文”。</p>
 
   <p>
-    <a href="https://github.com/tengzd06-gif/glossa/releases/tag/v1.0"><img src="https://img.shields.io/badge/release-v1.0-18181b?style=flat-square" alt="Release v1.0" /></a>
+    <a href="https://github.com/tengzd06-gif/glossa/releases/tag/v1.1"><img src="https://img.shields.io/badge/release-v1.1-18181b?style=flat-square" alt="Release v1.1" /></a>
     <img src="https://img.shields.io/badge/manifest-v3-2563eb?style=flat-square" alt="Manifest V3" />
     <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square" alt="TypeScript strict" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" /></a>
@@ -84,7 +84,7 @@
 
 无需安装 Node.js 或配置开发环境，直接下载构建产物即可使用：
 
-1. **下载安装包**：前往 **[Releases](https://github.com/tengzd06-gif/glossa/releases)** 页面，下载最新版本 `Glossa-v1.0.zip` 并解压到一个固定文件夹（安装后请勿删除该文件夹）。
+1. **下载安装包**：前往 **[Releases](https://github.com/tengzd06-gif/glossa/releases)** 页面，下载最新版本 `Glossa-v1.1.zip` 并解压到一个固定文件夹（安装后请勿删除该文件夹）。
 2. **开启开发者模式**：在 Chrome / Edge 浏览器地址栏输入 `chrome://extensions/` 并回车，打开右上角的 **「开发者模式」** 开关。
 3. **加载扩展程序**：点击左上角的 **「加载已解压的扩展程序」**，选择第 1 步解压出来的文件夹。
 4. **填入 API Key**：点击浏览器右上角的 Glossa 图标进入设置页，选择预设服务商（DeepSeek / OpenAI / Ollama）并填入你的 API Key，刷新任意英文网页即可开始阅读。
