@@ -2,6 +2,7 @@ import {
   CONFIG_STORAGE_KEY,
   DEFAULT_CONFIG,
   TRANSLATE_PORT_NAME,
+  isLocalhostUrl,
   type GlossaConfig,
   type TranslateRequest,
   type TranslateStreamEvent,
@@ -15,6 +16,21 @@ function getElement<T extends HTMLElement>(id: string): T {
   return el as T;
 }
 
+const PRESETS: Record<string, { baseUrl: string; model: string }> = {
+  deepseek: {
+    baseUrl: 'https://api.deepseek.com/v1',
+    model: 'deepseek-flash',
+  },
+  openai: {
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+  },
+  ollama: {
+    baseUrl: 'http://localhost:11434/v1',
+    model: 'qwen2.5:7b',
+  },
+};
+
 const form = getElement<HTMLFormElement>('config-form');
 const baseUrlInput = getElement<HTMLInputElement>('base-url');
 const apiKeyInput = getElement<HTMLInputElement>('api-key');
@@ -23,14 +39,25 @@ const altClickInput = getElement<HTMLInputElement>('alt-click');
 const toggleKeyBtn = getElement<HTMLButtonElement>('toggle-key');
 const testBtn = getElement<HTMLButtonElement>('test-btn');
 const statusEl = getElement<HTMLSpanElement>('status');
+const statusDotEl = getElement<HTMLSpanElement>('status-dot');
 const testBox = getElement<HTMLDivElement>('test-box');
 const testOutput = getElement<HTMLDivElement>('test-output');
+const presetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.preset-btn'));
 
 let activePort: chrome.runtime.Port | null = null;
 
-function showStatus(message: string, type: 'ok' | 'err'): void {
+function setStatus(state: 'idle' | 'testing' | 'ok' | 'err', message: string): void {
+  statusDotEl.className = `status-dot is-${state}`;
   statusEl.textContent = message;
-  statusEl.className = `status ${type}`;
+}
+
+function syncPresetHighlight(): void {
+  const currentUrl = baseUrlInput.value.trim().replace(/\/+$/, '');
+  for (const btn of presetButtons) {
+    const key = btn.dataset.preset ?? '';
+    const preset = PRESETS[key];
+    btn.classList.toggle('is-active', Boolean(preset && preset.baseUrl === currentUrl));
+  }
 }
 
 function readAndValidateForm(): GlossaConfig | null {
@@ -39,24 +66,24 @@ function readAndValidateForm(): GlossaConfig | null {
   const model = modelInput.value.trim();
 
   if (!baseUrl) {
-    showStatus('请填写 API Base URL', 'err');
+    setStatus('err', '请填写 API Base URL');
     return null;
   }
 
   try {
     new URL(baseUrl);
   } catch {
-    showStatus('API Base URL 格式无效', 'err');
+    setStatus('err', 'API Base URL 格式无效');
     return null;
   }
 
-  if (!apiKey) {
-    showStatus('请填写 API Key', 'err');
+  if (!apiKey && !isLocalhostUrl(baseUrl)) {
+    setStatus('err', '请填写 API Key');
     return null;
   }
 
   if (!model) {
-    showStatus('请填写模型名称', 'err');
+    setStatus('err', '请填写模型名称');
     return null;
   }
 
@@ -71,6 +98,7 @@ function readAndValidateForm(): GlossaConfig | null {
 async function saveConfig(config: GlossaConfig): Promise<void> {
   await chrome.storage.local.set({ [CONFIG_STORAGE_KEY]: config });
   baseUrlInput.value = config.baseUrl;
+  syncPresetHighlight();
 }
 
 async function loadConfig(): Promise<void> {
@@ -82,7 +110,24 @@ async function loadConfig(): Promise<void> {
   apiKeyInput.value = config.apiKey;
   modelInput.value = config.model;
   altClickInput.checked = config.altClickEnabled;
+  syncPresetHighlight();
 }
+
+for (const btn of presetButtons) {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.preset ?? '';
+    const preset = PRESETS[key];
+    if (!preset) {
+      return;
+    }
+    baseUrlInput.value = preset.baseUrl;
+    modelInput.value = preset.model;
+    syncPresetHighlight();
+    setStatus('idle', `已应用 ${btn.textContent} 预设（未保存）`);
+  });
+}
+
+baseUrlInput.addEventListener('input', syncPresetHighlight);
 
 toggleKeyBtn.addEventListener('click', () => {
   const isPassword = apiKeyInput.type === 'password';
@@ -97,7 +142,7 @@ form.addEventListener('submit', async (event) => {
     return;
   }
   await saveConfig(config);
-  showStatus('配置已保存到本地', 'ok');
+  setStatus('ok', '配置已保存到本地');
 });
 
 testBtn.addEventListener('click', async () => {
@@ -112,7 +157,7 @@ testBtn.addEventListener('click', async () => {
   testBtn.disabled = true;
   testBox.hidden = false;
   testOutput.textContent = '连接中...';
-  showStatus('正在流式测试连接...', 'ok');
+  setStatus('testing', '正在测试连接...');
 
   const port = chrome.runtime.connect({ name: TRANSLATE_PORT_NAME });
   activePort = port;
@@ -128,13 +173,13 @@ testBtn.addEventListener('click', async () => {
       testOutput.textContent += event.delta;
     } else if (event.type === 'done') {
       testBtn.disabled = false;
-      showStatus('连接与流式输出正常', 'ok');
+      setStatus('ok', '连接与流式输出正常');
       port.disconnect();
       activePort = null;
     } else if (event.type === 'error') {
       testBtn.disabled = false;
       testOutput.textContent = event.message;
-      showStatus('测试失败', 'err');
+      setStatus('err', '测试失败');
       port.disconnect();
       activePort = null;
     }

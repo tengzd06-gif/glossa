@@ -9,67 +9,100 @@
   <body>
     <main class="container">
       <header class="header">
-        <h1>Glossa</h1>
-        <p class="subtitle">克制型 AI 语境局部翻译 · 纯本地配置</p>
+        <div class="brand-row">
+          <h1>Glossa</h1>
+          <span class="badge">本地配置</span>
+        </div>
+        <p class="subtitle">克制型 AI 语境局部翻译 · 仅保存在当前浏览器</p>
       </header>
 
-      <form id="config-form" class="card" novalidate>
-        <div class="field">
-          <label for="base-url">API Base URL</label>
-          <input
-            id="base-url"
-            name="baseUrl"
-            type="url"
-            placeholder="https://api.openai.com/v1"
-            autocomplete="off"
-            required
-          />
-          <span class="hint">支持任何 OpenAI 兼容接口（OpenAI、DeepSeek、硅基流动、本地 Ollama 等）</span>
-        </div>
+      <form id="config-form" class="sections" novalidate>
+        <section class="card">
+          <div class="section-head">
+            <h2 class="section-title">模型与接口</h2>
+            <div class="preset-group" role="group" aria-label="快速预设">
+              <button type="button" class="preset-btn" data-preset="deepseek">DeepSeek</button>
+              <button type="button" class="preset-btn" data-preset="openai">OpenAI</button>
+              <button type="button" class="preset-btn" data-preset="ollama">Ollama</button>
+            </div>
+          </div>
 
-        <div class="field">
-          <label for="api-key">API Key</label>
-          <div class="input-row">
+          <div class="field">
+            <label for="base-url">API Base URL</label>
             <input
-              id="api-key"
-              name="apiKey"
-              type="password"
-              placeholder="sk-..."
+              id="base-url"
+              name="baseUrl"
+              type="url"
+              placeholder="https://api.deepseek.com/v1"
               autocomplete="off"
               required
             />
-            <button id="toggle-key" type="button" class="btn-secondary">显示</button>
           </div>
-          <span class="hint">仅保存在当前浏览器的 chrome.storage.local，不会上传到任何第三方服务器</span>
-        </div>
 
-        <div class="field">
-          <label for="model">模型名称（Model）</label>
-          <input
-            id="model"
-            name="model"
-            type="text"
-            placeholder="gpt-4o-mini"
-            autocomplete="off"
-            required
-          />
-        </div>
+          <div class="field">
+            <label for="api-key">API Key</label>
+            <div class="input-row">
+              <input
+                id="api-key"
+                name="apiKey"
+                type="password"
+                placeholder="sk-...（Ollama 本机地址可留空）"
+                autocomplete="off"
+              />
+              <button id="toggle-key" type="button" class="btn-ghost">显示</button>
+            </div>
+          </div>
 
-        <label class="checkbox-field">
-          <input id="alt-click" name="altClickEnabled" type="checkbox" />
-          <span>启用 <code>Alt + 点击</code> 段落直接触发局部翻译</span>
-        </label>
+          <div class="field">
+            <label for="model">模型名称（Model）</label>
+            <input
+              id="model"
+              name="model"
+              type="text"
+              placeholder="deepseek-flash"
+              autocomplete="off"
+              required
+            />
+          </div>
+        </section>
 
-        <div class="actions">
-          <button type="submit" class="btn-primary">保存配置</button>
-          <button id="test-btn" type="button" class="btn-secondary">测试连接</button>
-          <span id="status" class="status" role="status" aria-live="polite"></span>
-        </div>
+        <section class="card">
+          <h2 class="section-title">交互偏好</h2>
 
-        <div id="test-box" class="test-box" hidden>
-          <div class="test-label">流式测试输出（原文：React hooks let you use state without writing a class.）</div>
-          <div id="test-output" class="test-output"></div>
-        </div>
+          <label class="toggle-row">
+            <span class="toggle-text">
+              <span class="toggle-title">启用 <code>Alt + 点击</code> 段落翻译</span>
+              <span class="toggle-desc">按住 Alt 点击英文段落直接翻译，自动拦截链接跳转</span>
+            </span>
+            <input id="alt-click" name="altClickEnabled" type="checkbox" />
+          </label>
+
+          <div class="shortcut-row">
+            <span>常用快捷键</span>
+            <span class="shortcut-chips">
+              <code>Alt + T</code> 划词直译
+              <code>Alt + S</code> 框选识图
+            </span>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="actions">
+            <button type="submit" class="btn-primary">保存配置</button>
+            <button id="test-btn" type="button" class="btn-secondary">测试连接</button>
+            <div class="status-pill" role="status" aria-live="polite">
+              <span id="status-dot" class="status-dot is-idle" aria-hidden="true"></span>
+              <span id="status" class="status-text">待命</span>
+            </div>
+          </div>
+
+          <div id="test-box" class="test-box" hidden>
+            <div class="test-label">
+              流式测试输出（原文：React hooks let you use state without writing a class.）
+            </div>
+            <div id="test-output" class="test-output"></div>
+          </div>
+        </section>
       </form>
     </main>
 

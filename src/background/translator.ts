@@ -1,4 +1,9 @@
-import { CONFIG_STORAGE_KEY, DEFAULT_CONFIG, type GlossaConfig } from '../shared/types';
+import {
+  CONFIG_STORAGE_KEY,
+  DEFAULT_CONFIG,
+  isLocalhostUrl,
+  type GlossaConfig,
+} from '../shared/types';
 
 const SYSTEM_PROMPT = [
   '你是专注于英文技术文档与博客的语境翻译助手。',
@@ -86,7 +91,7 @@ export async function streamTranslate(
   const apiKey = config.apiKey.trim();
   const model = config.model.trim();
 
-  if (!baseUrl || !apiKey || !model) {
+  if (!baseUrl || !model || (!apiKey && !isLocalhostUrl(baseUrl))) {
     callbacks.onError('请先在 Glossa 设置页填写并保存 Base URL、API Key 和模型名称。');
     return;
   }
@@ -111,14 +116,18 @@ export async function streamTranslate(
         },
       ];
 
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (apiKey) {
+    headers.Authorization = `Bearer ${apiKey}`;
+  }
+
   let response: Response;
   try {
     response = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
+      headers,
       body: JSON.stringify({
         model,
         stream: true,
