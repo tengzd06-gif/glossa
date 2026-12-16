@@ -1,9 +1,11 @@
 import type {
   GlossaConfig,
+  StartRegionCaptureCommand,
   TranslateRequest,
   TranslateSelectionCommand,
   TranslateStreamEvent,
 } from '../shared/types';
+import { startRegionCapture } from './capture';
 import {
   extractPageTopic,
   extractParagraphWithContext,
@@ -210,17 +212,37 @@ function handleSelectionCheck(event: MouseEvent): void {
 }
 
 chrome.runtime.onMessage.addListener((msg: unknown) => {
-  const command = msg as Partial<TranslateSelectionCommand> | null;
-  if (command?.type !== 'translate_selection') {
+  const command = msg as Partial<TranslateSelectionCommand | StartRegionCaptureCommand> | null;
+  if (command?.type === 'translate_selection') {
+    const resolved = resolveCurrentSelection(document.activeElement, lastMouseUpPoint);
+    if (!resolved) {
+      return;
+    }
+    startTranslation(resolved.text, resolved.anchor, resolved.context, resolved.anchorNode);
     return;
   }
 
-  const resolved = resolveCurrentSelection(document.activeElement, lastMouseUpPoint);
-  if (!resolved) {
-    return;
+  if (command?.type === 'start_region_capture' && window === window.top) {
+    ui.hideTriggerIcon();
+    ui.hideCard();
+    stopActiveTranslation();
+    startRegionCapture({
+      onCaptured: ({ imageDataUrl, rect }) => {
+        ui.showCard(rect, '局部框选裁剪验证（Step 1）', () => {
+          stopActiveTranslation();
+        });
+        ui.appendTranslation(
+          `已成功裁剪选区（${Math.round(rect.width)}×${Math.round(rect.height)}px，图片数据 ${imageDataUrl.length} 字符）。\nStep 2 将接入多模态流式识图与缩略图对照。`,
+        );
+      },
+      onError: (message, rect) => {
+        ui.showCard(rect, '局部框选', () => {
+          stopActiveTranslation();
+        });
+        ui.setTranslationError(message);
+      },
+    });
   }
-
-  startTranslation(resolved.text, resolved.anchor, resolved.context, resolved.anchorNode);
 });
 
 window.addEventListener(

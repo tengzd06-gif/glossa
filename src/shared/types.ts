@@ -31,3 +31,15 @@ export type TranslateStreamEvent =
 export interface TranslateSelectionCommand {
   type: 'translate_selection';
 }
+
+export interface StartRegionCaptureCommand {
+  type: 'start_region_capture';
+}
+
+export interface CaptureVisibleTabRequest {
+  type: 'capture_visible_tab';
+}
+
+export type CaptureVisibleTabResponse =
+  | { ok: true; dataUrl: string }
+  | { ok: false; message: string };

@@ -3,7 +3,7 @@
   "name": "Glossa",
   "version": "0.1.0",
   "description": "克制型 AI 语境局部翻译插件：保留原文清爽排版，指哪译哪，自动保留技术专有名词。",
-  "permissions": ["storage"],
+  "permissions": ["storage", "activeTab"],
   "host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "background.js",
@@ -23,6 +23,13 @@
         "mac": "Alt+T"
       },
       "description": "直接翻译当前页面选中的文本"
+    },
+    "capture-region": {
+      "suggested_key": {
+        "default": "Alt+S",
+        "mac": "Alt+S"
+      },
+      "description": "框选网页局部区域进行识图翻译"
     }
   },
   "content_scripts": [
