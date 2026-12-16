@@ -4,6 +4,7 @@ import {
   TRANSLATE_PORT_NAME,
   isLocalhostUrl,
   type GlossaConfig,
+  type SessionGlossaryMessage,
   type TranslateRequest,
   type TranslateStreamEvent,
 } from '../shared/types';
@@ -36,6 +37,7 @@ const baseUrlInput = getElement<HTMLInputElement>('base-url');
 const apiKeyInput = getElement<HTMLInputElement>('api-key');
 const modelInput = getElement<HTMLInputElement>('model');
 const altClickInput = getElement<HTMLInputElement>('alt-click');
+const sessionGlossaryInput = getElement<HTMLInputElement>('session-glossary');
 const toggleKeyBtn = getElement<HTMLButtonElement>('toggle-key');
 const testBtn = getElement<HTMLButtonElement>('test-btn');
 const statusEl = getElement<HTMLSpanElement>('status');
@@ -92,11 +94,16 @@ function readAndValidateForm(): GlossaConfig | null {
     apiKey,
     model,
     altClickEnabled: altClickInput.checked,
+    sessionGlossaryEnabled: sessionGlossaryInput.checked,
   };
 }
 
 async function saveConfig(config: GlossaConfig): Promise<void> {
   await chrome.storage.local.set({ [CONFIG_STORAGE_KEY]: config });
+  if (!config.sessionGlossaryEnabled) {
+    const clearMsg: SessionGlossaryMessage = { type: 'session_glossary_clear' };
+    void chrome.runtime.sendMessage(clearMsg).catch(() => {});
+  }
   baseUrlInput.value = config.baseUrl;
   syncPresetHighlight();
 }
@@ -110,6 +117,7 @@ async function loadConfig(): Promise<void> {
   apiKeyInput.value = config.apiKey;
   modelInput.value = config.model;
   altClickInput.checked = config.altClickEnabled;
+  sessionGlossaryInput.checked = config.sessionGlossaryEnabled;
   syncPresetHighlight();
 }
 

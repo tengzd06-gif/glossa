@@ -1,3 +1,4 @@
+import type { SessionGlossaryEntry } from '../shared/types';
 import { findEnclosingBlock } from './context';
 
 const GLOSS_STYLE_ID = 'glossa-inline-gloss-style';
@@ -86,24 +87,17 @@ function isSkippableTextNode(node: Text): boolean {
   return false;
 }
 
-export function recordAndAnnotateGloss(
-  term: string,
-  translation: string,
+function annotateTermInDocument(
+  normalizedTerm: string,
+  gloss: string,
   anchorNode: Node | null,
 ): void {
-  if (!isGlossCandidate(term) || !document.body) {
+  if (!document.body) {
     return;
   }
 
-  const gloss = normalizeGlossText(term, translation);
-  if (!gloss) {
-    return;
-  }
-
-  const normalizedTerm = term.trim();
   const termKey = normalizedTerm.toLowerCase();
   sessionGlossary.set(termKey, gloss);
-
   ensureGlossStyle();
 
   const pattern = new RegExp(
@@ -160,5 +154,31 @@ export function recordAndAnnotateGloss(
       badge.remove();
     });
     afterText.parentNode?.insertBefore(badge, afterText);
+  }
+}
+
+export function recordAndAnnotateGloss(
+  term: string,
+  translation: string,
+  anchorNode: Node | null,
+): string | null {
+  if (!isGlossCandidate(term) || !document.body) {
+    return null;
+  }
+
+  const gloss = normalizeGlossText(term, translation);
+  if (!gloss) {
+    return null;
+  }
+
+  annotateTermInDocument(term.trim(), gloss, anchorNode);
+  return gloss;
+}
+
+export function applySessionGlossary(entries: SessionGlossaryEntry[]): void {
+  for (const entry of entries) {
+    if (entry.term && entry.gloss) {
+      annotateTermInDocument(entry.term, entry.gloss, null);
+    }
   }
 }

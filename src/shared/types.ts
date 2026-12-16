@@ -3,6 +3,7 @@ export interface GlossaConfig {
   apiKey: string;
   model: string;
   altClickEnabled: boolean;
+  sessionGlossaryEnabled: boolean;
 }
 
 export const CONFIG_STORAGE_KEY = 'glossa_config';
@@ -12,6 +13,7 @@ export const DEFAULT_CONFIG: GlossaConfig = {
   apiKey: '',
   model: 'gpt-4o-mini',
   altClickEnabled: true,
+  sessionGlossaryEnabled: false,
 };
 
 export const TRANSLATE_PORT_NAME = 'glossa_translate_port';
@@ -44,6 +46,20 @@ export interface CaptureVisibleTabRequest {
 export type CaptureVisibleTabResponse =
   | { ok: true; dataUrl: string }
   | { ok: false; message: string };
+
+export interface SessionGlossaryEntry {
+  term: string;
+  gloss: string;
+}
+
+export type SessionGlossaryMessage =
+  | { type: 'session_glossary_get'; hostname: string }
+  | { type: 'session_glossary_add'; hostname: string; term: string; gloss: string }
+  | { type: 'session_glossary_clear' };
+
+export interface SessionGlossaryResponse {
+  entries: SessionGlossaryEntry[];
+}
 
 export function isLocalhostUrl(rawUrl: string): boolean {
   try {

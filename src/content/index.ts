@@ -1,5 +1,7 @@
 import type {
   GlossaConfig,
+  SessionGlossaryMessage,
+  SessionGlossaryResponse,
   StartRegionCaptureCommand,
   TranslateRequest,
   TranslateSelectionCommand,
@@ -12,7 +14,7 @@ import {
   extractSelectionContext,
   findEnclosingBlock,
 } from './context';
-import { recordAndAnnotateGloss } from './gloss';
+import { applySessionGlossary, recordAndAnnotateGloss } from './gloss';
 import { GlossaUI, type AnchorRectSource, type CardSourceContent } from './ui';
 
 const TRANSLATE_PORT_NAME = 'glossa_translate_port';
@@ -23,6 +25,9 @@ const ui = new GlossaUI();
 let activePort: chrome.runtime.Port | null = null;
 let selectionTimer: number | null = null;
 let altClickEnabled = true;
+let sessionGlossaryEnabled = false;
+let lastUrl = window.location.href;
+let spaHydrateTimer: number | null = null;
 let lastMouseUpPoint: { x: number; y: number } | null = null;
 let lastMouseDownPoint: { x: number; y: number } | null = null;
 
@@ -30,7 +35,33 @@ function isExtensionContextValid(): boolean {
   return typeof chrome !== 'undefined' && Boolean(chrome.runtime?.id);
 }
 
-function loadAltClickSetting(): void {
+function hydrateSessionGlossary(): void {
+  if (
+    !sessionGlossaryEnabled ||
+    !isExtensionContextValid() ||
+    window !== window.top ||
+    !window.location.hostname
+  ) {
+    return;
+  }
+  const msg: SessionGlossaryMessage = {
+    type: 'session_glossary_get',
+    hostname: window.location.hostname,
+  };
+  void chrome.runtime
+    .sendMessage(msg)
+    .then((res) => {
+      const response = res as SessionGlossaryResponse | undefined;
+      if (response?.entries?.length) {
+        applySessionGlossary(response.entries);
+      }
+    })
+    .catch(() => {
+      // 忽略扩展上下文失效
+    });
+}
+
+function loadSettings(): void {
   if (!isExtensionContextValid()) {
     return;
   }
@@ -40,6 +71,12 @@ function loadAltClickSetting(): void {
       const saved = (result[CONFIG_STORAGE_KEY] ?? {}) as Partial<GlossaConfig>;
       if (typeof saved.altClickEnabled === 'boolean') {
         altClickEnabled = saved.altClickEnabled;
+      }
+      if (typeof saved.sessionGlossaryEnabled === 'boolean') {
+        sessionGlossaryEnabled = saved.sessionGlossaryEnabled;
+        if (sessionGlossaryEnabled) {
+          hydrateSessionGlossary();
+        }
       }
     })
     .catch(() => {
@@ -55,9 +92,43 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   if (typeof next?.altClickEnabled === 'boolean') {
     altClickEnabled = next.altClickEnabled;
   }
+  if (typeof next?.sessionGlossaryEnabled === 'boolean') {
+    const wasEnabled = sessionGlossaryEnabled;
+    sessionGlossaryEnabled = next.sessionGlossaryEnabled;
+    if (!wasEnabled && sessionGlossaryEnabled) {
+      hydrateSessionGlossary();
+    }
+  }
 });
 
-loadAltClickSetting();
+loadSettings();
+
+function scheduleSpaHydrate(): void {
+  if (!sessionGlossaryEnabled || window !== window.top) {
+    return;
+  }
+  if (window.location.href === lastUrl) {
+    return;
+  }
+  lastUrl = window.location.href;
+  if (spaHydrateTimer !== null) {
+    window.clearTimeout(spaHydrateTimer);
+  }
+  spaHydrateTimer = window.setTimeout(() => {
+    spaHydrateTimer = null;
+    hydrateSessionGlossary();
+  }, 450);
+}
+
+if (window === window.top && document.body) {
+  window.addEventListener('popstate', scheduleSpaHydrate);
+  const observer = new MutationObserver(() => {
+    if (window.location.href !== lastUrl) {
+      scheduleSpaHydrate();
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+}
 
 function stopActiveTranslation(): void {
   if (activePort) {
@@ -136,7 +207,16 @@ function startTranslation(
       pageTopic: extractPageTopic(),
     },
     (fullTranslation) => {
-      recordAndAnnotateGloss(text, fullTranslation, anchorNode);
+      const gloss = recordAndAnnotateGloss(text, fullTranslation, anchorNode);
+      if (gloss && sessionGlossaryEnabled && isExtensionContextValid() && window.location.hostname) {
+        const msg: SessionGlossaryMessage = {
+          type: 'session_glossary_add',
+          hostname: window.location.hostname,
+          term: text.trim(),
+          gloss,
+        };
+        void chrome.runtime.sendMessage(msg).catch(() => {});
+      }
     },
   );
 }
